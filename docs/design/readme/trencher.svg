@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 344" width="1280" height="344" role="img">
-<title>M3M3 Trencher · Decision time and data arrival</title>
+<title>M3M3 Trencher · AI for autonomous memecoin trading</title>
 <defs><pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#17313b" stroke-width="1"/></pattern>
 <radialGradient id="a"><stop stop-color="#104449"/><stop offset="1" stop-color="#07111b"/></radialGradient>
 <linearGradient id="b"><stop stop-color="#55f7cb"/><stop offset="1" stop-color="#39bffa"/></linearGradient></defs>
@@ -9,7 +9,4 @@
 <circle cx="113" cy="-72" r="7" fill="#65ffda"/><circle cx="113" cy="72" r="7" fill="#52bcff"/><path d="M-33 23V-23L0 13 33-23V23" stroke="url(#b)" stroke-width="12" stroke-linejoin="round"/></g>
 <g font-family="monospace" font-size="18" font-weight="bold" letter-spacing="2"><circle cx="62" cy="50" r="6" fill="#58f6cd"/><text x="82" y="56" fill="#58f6cd">SOLANA  /  SHADOW MODE</text>
 <text x="50" y="155" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="87" letter-spacing="-4" fill="#edfaff"><tspan fill="url(#b)">M3M3</tspan> TRENCHER</text>
-<path d="M62 243H392" stroke="#48f1cf" stroke-width="3"/><path d="M392 243H755" stroke="#fdba65" stroke-width="3" stroke-dasharray="6 7"/>
-<path d="M392 186V313" stroke="#44ebc8" opacity=".5"/><g fill="#e1faff" font-size="23"><text x="54" y="222">09:59</text><text x="408" y="222">10:00</text><text x="689" y="222">10:03</text></g>
-<circle cx="62" cy="243" r="6" fill="#5cf8d4"/><circle cx="392" cy="243" r="9" stroke="#54f6d2" fill="#07111b" stroke-width="4"/><circle cx="755" cy="243" r="7" fill="#ffb860"/>
-<text x="54" y="283" fill="#abc7d4">EVENT TIME</text><text x="408" y="283" fill="#54f6d2">DECISION</text><text x="766" y="283" text-anchor="end" fill="#ffbc72">DATA ARRIVES</text></g></svg>
+<text x="54" y="221" font-size="29" letter-spacing="0" fill="#def4fa" font-family="Arial, Helvetica, sans-serif">AI for autonomous memecoin trading</text><path d="M56 272H808" stroke="#22515b" stroke-width="2"/><rect x="55" y="269" width="116" height="7" rx="3" fill="#54f6d2"/><rect x="182" y="269" width="116" height="7" rx="3" fill="#295061"/><rect x="309" y="269" width="116" height="7" rx="3" fill="#295061"/><rect x="436" y="269" width="116" height="7" rx="3" fill="#295061"/><rect x="563" y="269" width="116" height="7" rx="3" fill="#295061"/><rect x="690" y="269" width="116" height="7" rx="3" fill="#295061"/><text x="54" y="310" font-size="15" fill="#aec4d5">PHASE 01 / 06     OBSERVATION AND CALIBRATION</text></g></svg>

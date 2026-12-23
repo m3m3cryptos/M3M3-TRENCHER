@@ -2,25 +2,59 @@
   <a href="README.md">English</a> · <a href="README.es.md">Español</a>
 </p>
 
-![M3M3 TRENCHER — Modo sombra en Solana. Un evento de las 09:59 llega a las 10:03, después de la decisión de las 10:00.](docs/design/readme/trencher.es.svg)
+![M3M3 Trencher · Trading autónomo de memecoins con IA](docs/design/readme/trencher.es.svg)
 
 <p align="center">
   <a href="START.es.md"><strong>Probar la demo</strong></a> &nbsp; · &nbsp;
   <a href="docs/analysis/reports/README.md">Informes</a> &nbsp; · &nbsp;
   <a href="docs/README.md">Documentación</a> &nbsp; · &nbsp;
-  <a href="CONTRIBUTING.md">Contribuir</a> &nbsp; · &nbsp;
+  <a href="docs/VISION_AND_ROADMAP.md">Hoja de ruta</a> &nbsp; · &nbsp;
   <a href="LICENSE">AGPL-3.0-only</a>
 </p>
 
-# ¿Qué sabíamos realmente a las 10:00?
+# M3M3 Trencher · Trading autónomo de memecoins
 
-Una actualización de liquidez lleva la hora **09:59**. La recibimos a las **10:03**. Si ordenamos los datos por la hora del evento, podríamos usarla al simular una decisión de las **10:00**. En directo habríamos tenido que decidir sin ella.
+Estamos construyendo un sistema de código abierto que pueda **detectar nuevas memecoins, decidir cuándo comprar o vender y gestionar cada posición de forma autónoma**. El objetivo es ganar dinero de forma sostenida, después de pagar todos los costes de operar y dentro de unos límites de riesgo definidos de antemano.
 
-**M3M3 Trencher** es un laboratorio de código abierto para investigar memecoins en Solana. Guarda las evidencias disponibles en cada decisión, sigue la evolución del token y permite reproducir la decisión sin conexión.
+Empezamos por Solana. Queremos que Trencher pueda seguir a miles de candidatos, descartar los que no cumplen los requisitos y concentrar recursos en las posiciones que necesitan atención. La decisión más importante puede ser quedarse fuera.
 
-> **Solo modo sombra.** Todas las decisiones son simuladas. Trencher no firma transacciones ni envía órdenes. La rentabilidad sigue sin demostrarse.
+> **Fase 1 de 6 · Modo sombra.** Hoy Trencher observa el mercado, registra decisiones simuladas y comprueba qué ocurrió después. No firma transacciones ni utiliza dinero real. Todavía no hemos demostrado rentabilidad.
 
-## 11.546 decisiones coincidieron. ¿Por qué no se certificó la campaña?
+## Qué queremos conseguir
+
+- **Rentabilidad neta.** Medir cuánto quedaría realmente al cerrar una posición, descontando comisiones, deslizamiento, impacto en el precio y costes de ejecución fallida.
+- **Autonomía con límites.** Gestionar entradas, exposición, reducciones y salidas. Si se supera el límite de pérdidas o cambia el comportamiento del mercado, el sistema deberá reducir el riesgo o detenerse.
+- **IA que mejore las decisiones.** Entrenar modelos con datos recogidos por Trencher y compararlos con las reglas actuales sobre tokens que nunca hayan visto. Un modelo solo se incorporará si mejora los resultados sin saltarse los controles de riesgo.
+- **Una arquitectura que pueda crecer.** Separar la captura de datos, las señales, el riesgo y la ejecución para poder sustituir un proveedor, probar otro modelo o ampliar la capacidad sin rehacer todo el sistema. Elegiremos las tecnologías por su precisión, latencia, fiabilidad y coste en pruebas comparables.
+
+## Cómo funciona hoy
+
+Cuando aparece un token, Trencher recoge datos de los proveedores y de la cadena. Conserva la fuente y el momento en que recibió cada dato. El motor combina las señales disponibles y propone una decisión. Un control de riesgo independiente puede aplazarla o bloquearla.
+
+Trencher guarda la decisión y sus motivos en un registro que permite reproducirla sin conexión. Después observa el token a los **5, 10, 30 y 60 minutos**. Así podemos estudiar tanto los candidatos que eligió como los que dejó pasar.
+
+## Hoja de ruta
+
+| Fase | Objetivo | Qué necesitamos demostrar |
+| :--- | :--- | :--- |
+| **01 · Actual** | Observación y calibración | Reproducir decisiones con los datos disponibles en su momento y completar campañas de hasta 30 días con cierres verificables. |
+| **02** | Validar la estrategia | Comprobar en distintos mercados si la estrategia, tras costes, supera a quedarse fuera, elegir al azar y aplicar una regla sencilla. |
+| **03** | Entrenar modelos y agentes de IA | Mejorar las decisiones del motor actual en datos nuevos. Si un modelo falla, siguen vigentes las reglas de riesgo. |
+| **04** | Simular operaciones completas | Probar entradas, gestión y salidas con precios y liquidez reales, latencia y condiciones de ejecución adversas. Ensayar la parada de emergencia. |
+| **05** | Operar con capital mínimo y supervisión | Con autorización expresa, comparar las ejecuciones reales con las simuladas y comprobar los límites de exposición y pérdida diaria. |
+| **06** | Alcanzar la autonomía | Operar de forma continua, detectar deterioros y reducir exposición o detenerse. Los límites de riesgo se mantienen. |
+
+Cada fase tiene criterios de salida. Si una estrategia deja de ser rentable al incluir los costes, se descarta o se revisa. **Ningún modelo puede activar por sí solo el uso de dinero real.**
+
+[Visión y hoja de ruta completa](docs/VISION_AND_ROADMAP.md) · [Estado actual](docs/CURRENT_STATE.md)
+
+## El laboratorio de Trencher
+
+Aquí ponemos a prueba las estrategias antes de darles más autonomía. Una pregunta sencilla revela un problema frecuente en las simulaciones. **¿Qué sabíamos realmente a las 10:00?**
+
+Una actualización de liquidez lleva la hora **09:59**, pero llega a las **10:03**. Usarla para decidir a las **10:00** daría a la estrategia una ventaja imposible en directo. Por eso conservamos tanto la hora del evento como la de recepción.
+
+### Una campaña real de observación
 
 En una campaña de 24 horas en Solana reprodujimos cada decisión a partir de las evidencias guardadas. Una comprobación adicional de los candidatos descartados agotó el tiempo asignado. Era obligatoria, así que el verificador global devolvió `ERROR`.
 
@@ -96,8 +130,6 @@ Comprueba las [capacidades de la API](http://127.0.0.1:8766/api/v1/capabilities)
 - **Código** · [Motor Python](src/m3m3/) · [Android](apps/mobile/) · [Tests](tests/)
 - **Instalación** · [Paso a paso](START.es.md) · [Referencia técnica](INSTALL.md) · [Seguridad](SECURITY.md)
 - **Seguir el proyecto** · [X @m3m3cryptos](https://x.com/m3m3cryptos)
-
-**¿Quieres contribuir?** Una buena primera prueba es una actualización de liquidez tardía. Si retrasas su llegada hasta después de la decisión, ¿puedes comprobar que queda fuera de la reproducción? Incluye un ejemplo mínimo y la decisión esperada en tu [pull request](CONTRIBUTING.md).
 
 ---
 
