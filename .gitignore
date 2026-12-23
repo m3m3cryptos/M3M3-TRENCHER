@@ -1,0 +1,95 @@
+# Secrets / local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.pfx
+credentials.json
+secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.pytype/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Runtime databases and database backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# Generated datasets / reports / model artifacts
+# Keep schemas and explicitly committed examples under data/.
+data/raw/
+data/training/
+data/performance/
+data/validation/
+data/features/
+data/backtest/
+data/scored/
+data/normalized/
+data/signals/
+data/dataset/
+data/db_backups/
+data/models/
+*.csv
+*.parquet
+*.feather
+*.joblib
+*.pkl
+*.pickle
+*.gz
+
+# Logs / runtime state
+*.log
+logs/
+*_state.json
+*.pid
+*.tmp
+*.bak
+
+# M3M3 Trencher runtime and research data
+data/*
+!data/README.md
+
+# Local operator settings written by the dashboard (never committed)
+config/local/
+**/config/local/
+
+# Local Git worktrees
+.worktrees/
+# Short pytest --basetemp dirs at the clone root (pytest deletes and recreates them).
+/.pt*/
+.claude/settings.local.json
+.claude/worktrees/
+graphify-out/

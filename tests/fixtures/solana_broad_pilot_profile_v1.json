@@ -1,0 +1,117 @@
+{
+  "chains": {
+    "robinhood": {
+      "filters": [
+        {
+          "enabled": true,
+          "field": "liquidity_usd",
+          "max": null,
+          "min": 25000,
+          "missing_policy": "reject"
+        },
+        {
+          "enabled": true,
+          "field": "volume_1h_usd",
+          "max": null,
+          "min": 2000,
+          "missing_policy": "pending",
+          "pending_ttl_seconds": 300
+        },
+        {
+          "enabled": true,
+          "field": "swap_count_24h",
+          "max": null,
+          "min": 75,
+          "missing_policy": "pass"
+        }
+      ],
+      "stale_max_age_seconds": 120
+    },
+    "solana": {
+      "filters": [],
+      "launch_curve_policy": "include",
+      "stale_max_age_seconds": 120,
+      "state_rules": {
+        "dex": [
+          {
+            "enabled": true,
+            "field": "liquidity_usd",
+            "max": null,
+            "min": 3000,
+            "missing_policy": "reject"
+          },
+          {
+            "enabled": true,
+            "field": "volume_1h_usd",
+            "max": null,
+            "min": 200,
+            "missing_policy": "pending",
+            "pending_ttl_seconds": 300
+          },
+          {
+            "enabled": true,
+            "field": "swap_count_24h",
+            "max": null,
+            "min": 20,
+            "missing_policy": "pass"
+          },
+          {
+            "enabled": true,
+            "field": "fdv_usd",
+            "max": 2000000,
+            "min": 5000,
+            "missing_policy": "reject"
+          },
+          {
+            "enabled": true,
+            "field": "pool_age_seconds",
+            "max": 604800,
+            "min": null,
+            "missing_policy": "reject"
+          }
+        ],
+        "launch_curve": [
+          {
+            "enabled": true,
+            "field": "liquidity_usd",
+            "max": null,
+            "min": 2000,
+            "missing_policy": "reject"
+          },
+          {
+            "enabled": true,
+            "field": "volume_1h_usd",
+            "max": null,
+            "min": 100,
+            "missing_policy": "pending",
+            "pending_ttl_seconds": 300
+          },
+          {
+            "enabled": true,
+            "field": "swap_count_24h",
+            "max": null,
+            "min": 10,
+            "missing_policy": "pass"
+          },
+          {
+            "enabled": true,
+            "field": "fdv_usd",
+            "max": 2000000,
+            "min": 5000,
+            "missing_policy": "reject"
+          }
+        ]
+      }
+    }
+  },
+  "created_by": "manual",
+  "name": "solana-broad-pilot",
+  "parent_digest": null,
+  "sample": {
+    "near_limit_band_pct": 20,
+    "rate": 0.05,
+    "seed": "fc-v0"
+  },
+  "schema_version": "m3m3-admission-profile/v0",
+  "version": 1
+}

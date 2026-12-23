@@ -1,0 +1,16 @@
+{
+  "address": "So11111111111111111111111111111111111111112",
+  "symbol": "SOLINFO",
+  "name": "Sanitized Sol Token Info",
+  "liquidity": "1250.50",
+  "holder_count": "12",
+  "market_cap": "25000.25",
+  "price": {
+    "price": "0.0000125",
+    "volume_24h": "600.0",
+    "volume_1h": "80.0",
+    "buys_24h": "6",
+    "sells_24h": 4,
+    "swaps_24h": 10
+  }
+}

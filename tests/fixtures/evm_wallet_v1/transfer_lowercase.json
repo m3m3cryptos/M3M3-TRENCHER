@@ -1,0 +1,53 @@
+{
+  "chain": "RobinHood",
+  "observed_wallets": [
+    "0x52908400098527886e0f7030069857d2e4169ee7",
+    "0x8617e340b3d01fa5f11f306f4090fd50e238070d"
+  ],
+  "token_decimals": {
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 6,
+    "0xdddddddddddddddddddddddddddddddddddddddd": 9,
+    "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 18
+  },
+  "observed_at_utc": "2026-09-01T00:00:01Z",
+  "source_identifier": "sanitized:evm-receipt/v1",
+  "rpc": {
+    "receipt": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "transactionHash": "0xabababababababababababababababababababababababababababababababab",
+        "transactionIndex": "0x0",
+        "blockHash": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "blockNumber": "0x100",
+        "status": "0x1",
+        "logs": [
+          {
+            "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x00000000000000000000000052908400098527886e0f7030069857d2e4169ee7",
+              "0x0000000000000000000000008617e340b3d01fa5f11f306f4090fd50e238070d"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000012d687",
+            "logIndex": "0x0",
+            "transactionHash": "0xabababababababababababababababababababababababababababababababab",
+            "transactionIndex": "0x0",
+            "blockHash": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "blockNumber": "0x100",
+            "removed": false
+          }
+        ]
+      }
+    },
+    "block": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "hash": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "number": "0x100",
+        "timestamp": "0x6a961580"
+      }
+    }
+  }
+}

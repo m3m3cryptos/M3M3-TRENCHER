@@ -1,0 +1,73 @@
+{
+  "data": [
+    {
+      "id": "solana_POOL111111111111111111111111111111111111111",
+      "type": "pool",
+      "attributes": {
+        "address": "POOL111111111111111111111111111111111111111",
+        "name": "TEST / SOL",
+        "base_token_price_usd": "0.00125",
+        "reserve_in_usd": "12500.50",
+        "fdv_usd": "1000000",
+        "market_cap_usd": null,
+        "pool_created_at": "2026-09-20T12:00:00Z",
+        "volume_usd": {
+          "m5": "120.5",
+          "h1": "1500.25",
+          "h6": "6000",
+          "h24": "25000"
+        },
+        "price_change_percentage": {
+          "m5": "1.25",
+          "h1": "5.5",
+          "h6": "-2.0",
+          "h24": "15.0"
+        },
+        "transactions": {
+          "m5": {"buys": 5, "sells": 3, "buyers": 4, "sellers": 2},
+          "h1": {"buys": 50, "sells": 30, "buyers": 35, "sellers": 20},
+          "h6": {"buys": 200, "sells": 170, "buyers": 120, "sellers": 100},
+          "h24": {"buys": 900, "sells": 700, "buyers": 450, "sellers": 390}
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {"id": "solana_BASE111111111111111111111111111111111111111", "type": "token"}
+        },
+        "quote_token": {
+          "data": {"id": "solana_So11111111111111111111111111111111111111112", "type": "token"}
+        },
+        "dex": {
+          "data": {"id": "raydium", "type": "dex"}
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "solana_BASE111111111111111111111111111111111111111",
+      "type": "token",
+      "attributes": {
+        "address": "BASE111111111111111111111111111111111111111",
+        "name": "Test Token",
+        "symbol": "TEST"
+      }
+    },
+    {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token",
+      "attributes": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      }
+    },
+    {
+      "id": "raydium",
+      "type": "dex",
+      "attributes": {
+        "name": "Raydium"
+      }
+    }
+  ]
+}

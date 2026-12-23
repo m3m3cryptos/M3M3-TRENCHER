@@ -1,0 +1,25 @@
+{
+  "normalized": {
+    "identity": {
+      "chain": "sol",
+      "address": "So11111111111111111111111111111111111111112",
+      "symbol": "SOLV1",
+      "name": "Sanitized Sol Token"
+    },
+    "market": {
+      "liquidity": "1250.50",
+      "holder_count": "12",
+      "price": {
+        "price": "0.0000125"
+      }
+    },
+    "flow": {
+      "volume_24h": "600.0",
+      "volume_1h": "80.0",
+      "buys_24h": "6",
+      "sells_24h": 4,
+      "swaps_24h": 10
+    }
+  },
+  "timestamp": "2026-01-01T00:00:00"
+}

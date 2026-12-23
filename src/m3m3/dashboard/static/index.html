@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#060a0f">
+  <title>M3M3 Command Center</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#command-grid">Skip to command center</a>
+  <header class="topbar">
+    <div class="brand" aria-label="M3M3 Command Center">
+      <svg class="brand-mark" viewBox="0 0 64 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="brand-left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ff6ea"/><stop offset="1" stop-color="#1690b8"/></linearGradient>
+          <linearGradient id="brand-right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cc8ff"/><stop offset="1" stop-color="#1557c9"/></linearGradient>
+          <linearGradient id="brand-core" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9fffa"/><stop offset="1" stop-color="#2ee8dc"/></linearGradient>
+        </defs>
+        <path d="M3 46 L3 7 L11 3 L32 30 L26 37 L11 18 L11 43 Z" fill="url(#brand-left)"/>
+        <path d="M61 46 L61 7 L53 3 L32 30 L38 37 L53 18 L53 43 Z" fill="url(#brand-right)"/>
+        <path d="M26 37 L32 30 L38 37 L32 45 Z" fill="url(#brand-core)"/>
+      </svg>
+      <div><strong>M3M3</strong><small>COMMAND CENTER</small></div>
+    </div>
+    <nav class="primary-nav" aria-label="Command Center sections">
+      <a class="active" href="#overview" data-page-link="overview">Overview</a>
+      <a href="#intelligence" data-page-link="overview">Intelligence</a>
+      <a href="#providers-panel" data-page-link="overview">Providers</a>
+      <a href="#engine-panel" data-page-link="overview">System</a>
+      <a href="#boards" data-page-link="boards">Boards</a>
+      <a href="#logs" data-page-link="logs">Logs</a>
+      <a href="#settings" data-page-link="settings">Settings</a>
+    </nav>
+    <label class="run-control" for="run-selector">
+      <span>RUN CONTEXT</span>
+      <select id="run-selector" aria-describedby="selected-run"><option>Discovering durable runs…</option></select>
+      <small id="selected-run">—</small>
+    </label>
+    <div class="top-actions">
+      <div id="mode-chips" class="mode-chips" aria-label="Run mode"></div>
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-choice="system" aria-pressed="false">System</button>
+      </div>
+      <div class="connection-cluster">
+        <span id="connection-state" class="connection-state neutral"><i aria-hidden="true"></i>CONNECTING</span>
+        <time id="clock">—</time>
+      </div>
+    </div>
+  </header>
+  <div class="live-wire" aria-label="Latest durable events">
+    <span class="wire-label"><i aria-hidden="true"></i>LIVE WIRE</span>
+    <div class="wire-viewport"><div id="live-wire" class="wire-track"><span class="wire-item neutral">Waiting for durable events…</span></div></div>
+  </div>
+  <nav class="mobile-tabs" aria-label="Dashboard zones">
+    <button type="button" data-view="live" aria-pressed="true">PULSE</button>
+    <button type="button" data-view="token" aria-pressed="false">TRENCHES</button>
+    <button type="button" data-view="decision" aria-pressed="false">WHY</button>
+    <button type="button" data-view="health" aria-pressed="false">HEALTH</button>
+    <button type="button" data-view="activity" aria-pressed="false">ACTIVITY</button>
+  </nav>
+  <main>
+    <div id="error" class="error hidden" role="alert"></div>
+    <div id="page-overview" class="page layout-grid" data-page="overview">
+    <div class="layout-toolbar" role="toolbar" aria-label="Dashboard layout">
+      <button type="button" id="layout-edit" class="log-button" aria-pressed="false">✎ Customize layout</button>
+      <span id="layout-hint" class="layout-hint hidden">Drag a panel by its bar to move it · drag the corner to resize · ✕ hides it</span>
+      <div id="layout-tray" class="layout-tray hidden" aria-label="Hidden panels"></div>
+      <button type="button" id="layout-reset" class="log-button hidden">↺ Reset layout</button>
+    </div>
+    <section id="pulse-panel" data-widget="pulse" class="pulse panel" data-mobile-panel="live" aria-labelledby="pulse-heading">
+      <div class="pulse-lead">
+        <div class="section-kicker"><span class="signal-dot" aria-hidden="true"></span>SYSTEM PULSE</div>
+        <h1 id="pulse-heading" class="sr-only">Operational state</h1>
+        <div class="pulse-state"><strong id="system-status">—</strong><span id="heartbeat" class="heartbeat" aria-hidden="true"></span></div>
+        <small id="run-id">Loading selected run…</small>
+        <small id="runtime-state">runtime state —</small>
+        <small id="last-update">No durable update</small>
+      </div>
+      <div class="pulse-metric"><span>CANDIDATES / MIN</span><strong id="candidate-rate">—</strong><svg id="candidate-spark" class="pulse-spark" viewBox="0 0 120 26" aria-hidden="true"></svg><small>durable 5m window</small></div>
+      <div class="pulse-metric"><span>DECISIONS / MIN</span><strong id="decision-rate">—</strong><svg id="decision-spark" class="pulse-spark decisions" viewBox="0 0 120 26" aria-hidden="true"></svg><small>durable 5m window</small></div>
+      <div class="pulse-metric"><span>PENDING / FAILED</span><strong id="pending-failed">—</strong><svg id="error-spark" class="pulse-spark errors" viewBox="0 0 120 26" aria-hidden="true"></svg><small>runtime queue · errors series</small></div>
+      <div class="pulse-metric"><span>LEDGER / REPLAY</span><strong id="ledger-replay">—</strong><small id="close-certification" hidden></small><small id="decision-count">— decisions</small></div>
+      <div class="pulse-metric readiness"><span id="readiness-label">READINESS</span><strong id="readiness-verdict">—</strong><span id="blocker-pips" class="blocker-pips" aria-hidden="true"></span><small id="blocker-count">— blockers</small></div>
+      <div class="pulse-providers"><span>PROVIDERS</span><div id="provider-pulse" class="provider-pulse" aria-label="Provider pulse"></div></div>
+    </section>
+    <div id="command-grid" class="command-grid">
+      <section data-widget="feed" class="panel feed-zone" data-mobile-panel="token" aria-labelledby="feed-heading">
+        <div class="panel-heading">
+          <div><p class="eyebrow"><span aria-hidden="true">◫</span> LIVE TRENCH FEED</p><h2 id="feed-heading">Token feed · canonical candidates</h2></div>
+          <span id="feed-count" class="count-chip">0</span>
+        </div>
+        <div class="feed-controls">
+          <label class="feed-search"><span class="sr-only">Search tokens</span><input id="token-search" type="search" maxlength="256" autocomplete="off" placeholder="Search name, symbol, contract…"></label>
+          <label><span class="sr-only">Filter chain</span><select id="chain-filter"><option value="ALL">All chains</option></select></label>
+          <label><span class="sr-only">Filter decision</span><select id="decision-filter"><option value="ALL">All decisions</option></select></label>
+        </div>
+        <div class="feed-sort-controls">
+          <label for="token-sort">Sort by</label>
+          <select id="token-sort">
+            <option value="">Default order</option>
+            <option value="liquidity">Liquidity</option>
+            <option value="market_cap">Market cap</option>
+            <option value="fdv">FDV</option>
+            <option value="volume_1h">Volume 1h</option>
+            <option value="volume_24h">Volume 24h</option>
+            <option value="holders">Holders</option>
+            <option value="age">Age</option>
+            <option value="score">Score</option>
+            <option value="confidence">Confidence</option>
+          </select>
+          <button id="token-sort-direction" type="button" disabled>↓ Descending</button>
+        </div>
+        <p class="source-note">Durable fields only · N/A is absent, never zero</p>
+        <div id="token-feed" class="token-feed" role="listbox" aria-label="Candidate tokens"></div>
+      </section>
+      <section data-widget="decision" class="panel decision-zone" data-mobile-panel="decision" aria-labelledby="decision-heading">
+        <div class="panel-heading decision-heading">
+          <div><p class="eyebrow"><span id="decision-core-mark" aria-hidden="true"></span> DECISION CORE / WHY ENGINE</p><h2 id="decision-heading">Selected candidate</h2></div>
+          <div class="decision-context">
+            <div class="decision-mode" role="group" aria-label="Decision Core mode">
+              <button type="button" data-decision-mode="token" aria-pressed="true">Token</button>
+              <button type="button" data-decision-mode="system" aria-pressed="false">System</button>
+            </div>
+            <span id="decision-state" class="state-badge neutral">NO SELECTION</span>
+          </div>
+        </div>
+        <section class="price-watch" aria-labelledby="price-watch-title">
+          <div class="price-watch-heading">
+            <h3 id="price-watch-title"><span id="price-watch-icon" aria-hidden="true"></span> Token price watch</h3>
+            <span id="price-watch-status" class="state-badge neutral">NO DATA</span>
+          </div>
+          <p id="price-watch-context">Select a run to see price follow-up.</p>
+          <dl id="price-watch-metrics" class="price-watch-metrics hidden"></dl>
+        </section>
+        <div id="selected-token-summary" class="selected-token empty-state">Select a candidate to inspect causal evidence.</div>
+        <div class="core-toolbar" role="tablist" aria-label="Decision Core view">
+          <button type="button" role="tab" data-core-view="graph" aria-selected="true">Decision orbit</button>
+          <button type="button" role="tab" data-core-view="trace" aria-selected="false">Accessible trace</button>
+        </div>
+        <div id="decision-pipeline" class="decision-pipeline" data-core-panel="graph" aria-live="polite" aria-label="Decision Orbit causal graph"></div>
+        <div id="decision-trace" class="decision-trace hidden" data-core-panel="trace" aria-label="Component trace"></div>
+        <div class="reason-zone"><h3>WHY / REASON CODES</h3><div id="decision-reasons" class="chips"></div></div>
+        <details class="provenance"><summary>Provenance and durable identity</summary><pre id="decision-provenance">No selection</pre></details>
+      </section>
+      <section data-widget="activity" class="panel activity-zone" data-mobile-panel="activity" aria-labelledby="activity-heading">
+        <div class="panel-heading">
+          <div><p class="eyebrow"><span aria-hidden="true">≋</span> SYSTEM ACTIVITY / DURABLE STREAM</p><h2 id="activity-heading">Persisted events</h2></div>
+          <span id="activity-count" class="count-chip">0</span>
+        </div>
+        <div id="activity-filters" class="filter-row" aria-label="Activity filters"></div>
+        <ol id="activity-stream" class="activity-stream" aria-live="polite"></ol>
+      </section>
+    </div>
+    <section id="intelligence" class="intelligence-grid" data-mobile-panel="health" aria-label="Intelligence and analytics">
+      <article data-widget="analytics" class="panel analytics-zone">
+        <div class="panel-heading"><div><p class="eyebrow">RUN INTELLIGENCE</p><h2>Durable analytics</h2></div><span id="analytics-window" class="status-label">durable</span></div>
+        <div class="chart-grid">
+          <div class="chart-card throughput-card"><div class="chart-title"><h3>Throughput</h3><span>observed series · evidence / decisions</span></div><svg id="throughput-chart" class="sparkline" viewBox="0 0 320 92" role="img" aria-label="Durable throughput over time"></svg><div class="chart-legend"><span class="legend-evidence">Evidence</span><span class="legend-decisions">Decisions</span></div></div>
+          <div class="chart-card distribution-card"><div class="chart-title"><h3>Decision distribution</h3><span>selected run</span></div><div class="distribution-layout"><div id="decision-donut" class="decision-donut" aria-hidden="true"></div><div id="decision-distribution" class="bar-list"></div></div></div>
+          <div class="chart-card coverage-card"><div class="chart-title"><h3>Signal coverage</h3><span>component availability</span></div><div id="coverage-chart" class="coverage-list" role="list"></div></div>
+          <div class="chart-card outcome-card"><div class="chart-title"><h3>Outcome horizons</h3><span>coverage · not P&amp;L</span></div><div id="outcome-summary" class="bar-list"></div></div>
+        </div>
+        <div class="spectrogram-row"><div class="chart-title"><h3>Signal spectrogram</h3><span id="coverage-window">component evidence coverage over time</span></div><div id="coverage-heatmap" class="coverage-heatmap" role="img" aria-label="Component evidence coverage over time"></div></div>
+        <section id="provenance-campaign" class="campaign-evidence hidden" aria-labelledby="campaign-evidence-title">
+          <div class="chart-title"><h3 id="campaign-evidence-title">Campaign evidence</h3><span id="campaign-lifecycle"></span></div>
+          <div id="campaign-solana-admissions" class="campaign-table"></div>
+          <details><summary>Admitted tokens</summary>
+            <label class="campaign-state-filter">Market state
+              <select id="admissions-state">
+                <option value="">All states</option>
+                <option value="launch_curve">Launch curve</option>
+                <option value="dex">DEX</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </label>
+            <div id="campaign-admissions" class="campaign-table"></div>
+            <div class="campaign-pagination">
+              <button type="button" class="log-button" id="admissions-newer" disabled>Newer</button>
+              <button type="button" class="log-button" id="admissions-older" disabled>Older</button>
+            </div>
+          </details>
+          <details><summary>Candidate register</summary><div id="campaign-register" class="campaign-table"></div></details>
+          <details><summary>Reference outcome coverage</summary><div id="campaign-reference" class="campaign-table"></div></details>
+          <details><summary>Cycle profile</summary><div id="campaign-cycle" class="campaign-table"></div></details>
+        </section>
+      </article>
+      <article id="providers-panel" data-widget="providers" class="panel providers-zone">
+        <div class="panel-heading"><div><p class="eyebrow">PROVIDER HEALTH</p><h2>Per-run sources</h2></div><span id="evidence-queue" class="status-label">queue —</span></div>
+        <div id="providers" class="providers"></div>
+      </article>
+    </section>
+    <section class="lower-grid" data-mobile-panel="health">
+      <article id="engine-panel" data-widget="engine" class="panel engine-zone">
+        <div class="panel-heading"><div><p class="eyebrow">ENGINE MAP</p><h2>Observed service flow</h2></div><span class="status-label">components, not agents</span></div>
+        <div id="engine-map" class="engine-map"></div>
+      </article>
+      <article data-widget="integrity" class="panel integrity-zone">
+        <div class="panel-heading"><div><p class="eyebrow">SYSTEM INTEGRITY</p><h2>Frontier &amp; migration</h2></div><span id="safety-flags" class="status-label">—</span></div>
+        <div id="frontier" class="key-grid"></div>
+        <div id="cme-state" class="cme-state">NO MIGRATION EVIDENCE</div>
+        <div class="readiness-block"><h3 id="blockers-heading">Readiness blockers</h3><div id="blockers" class="chips"></div></div>
+      </article>
+    </section>
+    <section data-widget="capability" class="panel capability-zone" data-mobile-panel="health" aria-labelledby="capability-heading">
+      <div class="panel-heading"><div><p class="eyebrow">NOT YET BACKED BY DATA</p><h2 id="capability-heading">Planned analytics · nothing is simulated</h2></div><span class="status-label">NOT_AVAILABLE</span></div>
+      <div class="capability-grid">
+        <div class="capability-card"><h3>Price &amp; liquidity</h3><strong>NOT_AVAILABLE</strong><small>No per-token price or OHLC series is persisted. Requires runtime capture and a read-model endpoint.</small></div>
+        <div class="capability-card"><h3>Source quality (24h)</h3><strong>NOT_AVAILABLE</strong><small>No source-quality metric exists in the runtime contracts.</small></div>
+        <div class="capability-card"><h3>System resources</h3><strong>NOT_AVAILABLE</strong><small>Host CPU, memory and network are not exposed. The dashboard does not probe the host.</small></div>
+      </div>
+    </section>
+    </div>
+    <section id="page-boards" class="page boards-page hidden" data-page="boards" aria-labelledby="boards-heading">
+      <div class="panel boards-bar">
+        <div class="boards-title"><p class="eyebrow">BOARDS</p><h2 id="boards-heading">Your dashboards</h2></div>
+        <div id="board-tabs" class="board-tabs" role="tablist" aria-label="Boards"></div>
+        <div class="board-actions">
+          <button type="button" id="board-new" class="log-button">+ New board</button>
+          <button type="button" id="board-edit" class="log-button" aria-pressed="false">✎ Edit board</button>
+          <span id="board-edit-tools" class="board-edit-tools hidden">
+            <select id="board-widget-type" aria-label="Widget type"></select>
+            <button type="button" id="board-add-widget" class="log-button primary">+ Add widget</button>
+            <button type="button" id="board-rename" class="log-button">Rename</button>
+            <button type="button" id="board-delete" class="log-button">Delete</button>
+          </span>
+          <button type="button" id="board-export" class="log-button">⇩ Export</button>
+          <label class="log-button board-import">⇧ Import<input id="board-import" type="file" accept="application/json,.json" hidden></label>
+        </div>
+      </div>
+      <div id="board-message" class="settings-message hidden" role="status"></div>
+      <div id="board-grid" class="board-grid" aria-live="off"></div>
+      <dialog id="widget-dialog" class="widget-dialog" aria-labelledby="widget-dialog-title">
+        <form id="widget-form" method="dialog">
+          <h3 id="widget-dialog-title">Widget settings</h3>
+          <div id="widget-form-fields" class="widget-form-fields"></div>
+          <div class="widget-form-actions"><button type="button" id="widget-cancel" class="log-button">Cancel</button><button type="submit" class="log-button primary">Save</button></div>
+        </form>
+      </dialog>
+    </section>
+    <section id="page-logs" class="page logs-page hidden" data-page="logs" aria-labelledby="logs-heading">
+      <aside class="panel logs-services">
+        <div class="panel-heading logs-services-heading"><div><p class="eyebrow">LIVE LOGS</p><h2 id="logs-heading">Services · selected run</h2><small id="logs-run" class="logs-run">—</small></div></div>
+        <div id="log-service-list" class="log-service-list" role="tablist" aria-label="Log services"></div>
+        <p class="source-note">Append-only files only · secrets redacted before display</p>
+      </aside>
+      <article class="panel logs-console-panel">
+        <div class="panel-heading logs-toolbar">
+          <div><p class="eyebrow"><span aria-hidden="true">▤</span> <span id="log-service-name">NO SERVICE</span></p><h2 id="log-service-path">—</h2></div>
+          <div class="log-controls">
+            <label class="feed-search"><span class="sr-only">Filter log lines</span><input id="log-filter" type="search" autocomplete="off" placeholder="Filter lines…"></label>
+            <select id="log-level" aria-label="Level filter"><option value="ALL">All levels</option><option value="ERROR">Errors</option><option value="WARN">Warnings</option><option value="INFO">Info</option></select>
+            <button type="button" id="log-pause" class="log-button" aria-pressed="false">❚❚ Pause</button>
+            <button type="button" id="log-follow" class="log-button" aria-pressed="true">↧ Follow</button>
+            <button type="button" id="log-clear" class="log-button">Clear view</button>
+          </div>
+        </div>
+        <div id="log-paused-banner" class="log-paused hidden" role="status"></div>
+        <ol id="log-console" class="log-console" aria-live="off" aria-label="Log lines"></ol>
+        <footer class="log-footer"><span id="log-stats">—</span><span>Space pauses · End follows</span></footer>
+      </article>
+    </section>
+    <section id="page-settings" class="page settings-page hidden" data-page="settings" aria-labelledby="settings-heading">
+      <aside class="panel settings-nav">
+        <div class="panel-heading"><div><p class="eyebrow">SETTINGS</p><h2 id="settings-heading">Configure M3M3 Command Center</h2></div></div>
+        <nav id="settings-sections" aria-label="Settings sections">
+          <a href="#settings-general" class="active"><b>General</b><small>Appearance, motion, density</small></a>
+          <a href="#settings-providers"><b>Providers</b><small>Budgets, GMGN mode, health</small></a>
+          <a href="#settings-secrets"><b>Secrets &amp; Credentials</b><small>API keys, RPC endpoints</small></a>
+          <a href="#settings-campaign"><b>Campaign</b><small>Cycle, checkpoints, disk</small></a>
+          <a href="#settings-admission-profiles"><b>Admission profiles</b><small>Campaign thresholds for offline analysis</small></a>
+          <a href="#settings-models"><b>AI Models</b><small>Model routing</small></a>
+          <a href="#settings-notifications"><b>Notifications</b><small>Alerts and channels</small></a>
+          <a href="#settings-safety"><b>Security</b><small>Execution boundary</small></a>
+        </nav>
+        <div class="settings-mode"><span>MODE</span><strong>SHADOW · RESEARCH</strong><small>Live trading and execution are not available in this phase.</small></div>
+      </aside>
+      <div class="settings-main">
+        <div id="settings-message" class="settings-message hidden" role="status"></div>
+        <article id="settings-general" class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">APPEARANCE</p><h2>Look and feel · stored in this browser</h2></div></div>
+          <div class="settings-body appearance-grid">
+            <div class="theme-cards" role="group" aria-label="Theme">
+              <button type="button" data-theme-choice="light" aria-pressed="false"><b>☀ Light</b><small>Clean and bright</small></button>
+              <button type="button" data-theme-choice="dark" aria-pressed="true"><b>☾ Dark</b><small>Signature M3M3</small></button>
+              <button type="button" data-theme-choice="system" aria-pressed="false"><b>▭ System</b><small>Follow the OS</small></button>
+            </div>
+            <div class="pref-row"><span>UI density</span><div class="segmented" data-pref="density"><button type="button" data-value="compact">Compact</button><button type="button" data-value="comfortable">Comfortable</button><button type="button" data-value="spacious">Spacious</button></div></div>
+            <div class="pref-row"><span>Typography scale</span><div class="segmented" data-pref="scale"><button type="button" data-value="sm">Sm</button><button type="button" data-value="md">Md</button><button type="button" data-value="lg">Lg</button><button type="button" data-value="xl">XL</button></div></div>
+            <div class="pref-row"><label for="pref-font">Font</label><select id="pref-font" class="pref-select" data-pref-select="font">
+              <option value="mono">Cascadia Code · monospace (default)</option>
+              <option value="segoe">Segoe UI · clean sans</option>
+              <option value="verdana">Verdana · wide, very legible</option>
+              <option value="tahoma">Tahoma · compact sans</option>
+              <option value="calibri">Calibri · soft sans</option>
+              <option value="consolas">Consolas · classic monospace</option>
+            </select></div>
+            <div class="pref-row"><span>Motion</span><div class="segmented" data-pref="motion"><button type="button" data-value="system">Follow OS</button><button type="button" data-value="on">Always on</button><button type="button" data-value="off">Off</button></div></div>
+          </div>
+        </article>
+        <article id="settings-providers" class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">PROVIDERS</p><h2>Health of the selected run · budgets for the next campaign</h2></div></div>
+          <div id="settings-provider-table" class="settings-body"></div>
+        </article>
+        <article id="settings-secrets" class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">SECRETS &amp; CREDENTIALS</p><h2>Write-only · values are never shown or logged</h2></div></div>
+          <div id="settings-secret-table" class="settings-body"></div>
+        </article>
+        <article id="settings-campaign" class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">CAMPAIGN DEFAULTS</p><h2>Applied at the next campaign start · never to a running campaign</h2></div><button type="button" id="settings-save-campaign" class="log-button primary">Save campaign defaults</button></div>
+          <form id="settings-campaign-form" class="settings-body campaign-grid" novalidate></form>
+          <div class="settings-body"><a href="#settings-admission-profiles" class="inline-link">Manage offline admission profiles</a></div>
+        </article>
+        <article id="settings-admission-profiles" class="panel settings-card" aria-labelledby="admission-heading">
+          <div class="panel-heading"><h2 id="admission-heading">Admission profiles</h2></div>
+          <div class="settings-body admission-panel">
+            <p class="admission-note">Saved selections are for offline analysis. Shadow campaign admission is off by default. To opt in for a chain at campaign start, copy the version’s SHA-256 below and pass it to <code>--admission-profile-solana</code> or <code>--admission-profile-robinhood</code>.</p>
+            <div id="admission-message" class="settings-message hidden" role="status"></div>
+            <button id="admission-retry" type="button" class="log-button hidden">Reload profiles</button>
+            <div class="admission-toolbar">
+              <label class="campaign-field"><span>Profile</span><select id="admission-name" disabled></select></label>
+              <label class="campaign-field"><span>Saved version</span><select id="admission-version" disabled></select></label>
+              <div class="admission-actions">
+                <button id="admission-new" type="button" class="log-button" disabled>New</button>
+                <button id="admission-edit" type="button" class="log-button" disabled>Edit latest</button>
+                <button id="admission-clone" type="button" class="log-button" disabled>Clone</button>
+              </div>
+            </div>
+            <div id="admission-version-info" class="admission-version-info hidden">
+              <span id="admission-identity"></span>
+              <a id="admission-export" class="inline-link">Export version JSON</a>
+            </div>
+            <section class="admission-selections" aria-labelledby="admission-selection-heading">
+              <h3 id="admission-selection-heading">Saved selections for offline analysis</h3>
+              <div class="admission-selection"><div><b>Solana</b><span id="admission-selected-solana">Loading…</span></div><button type="button" class="log-button" data-admission-select="solana" disabled>Use for Solana</button></div>
+              <div class="admission-selection"><div><b>Robinhood</b><span id="admission-selected-robinhood">Loading…</span></div><button type="button" class="log-button" data-admission-select="robinhood" disabled>Use for Robinhood</button></div>
+            </section>
+            <form id="admission-form" class="admission-form hidden" novalidate>
+              <fieldset id="admission-fields" class="admission-fields" disabled>
+                <legend id="admission-editor-heading"></legend>
+                <label id="admission-draft-name-field" class="campaign-field hidden"><span>New profile name</span><input id="admission-draft-name" maxlength="64" autocomplete="off" required></label>
+                <div id="admission-chains"></div>
+              </fieldset>
+              <div id="admission-form-error" class="settings-message bad hidden" role="alert"></div>
+              <div id="admission-draft-actions" class="admission-actions hidden">
+                <button id="admission-save" type="submit" class="log-button primary">Save version</button>
+                <button id="admission-cancel" type="button" class="log-button">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </article>
+        <article id="settings-models" class="panel settings-card unavailable">
+          <div class="panel-heading"><div><p class="eyebrow">AI MODELS</p><h2>Not available in this version</h2></div><span class="status-label">NOT_AVAILABLE</span></div>
+          <p class="settings-body muted">Decisions come from deterministic gates. No model routing exists in the runtime contracts, so there is nothing to configure here yet.</p>
+        </article>
+        <article id="settings-notifications" class="panel settings-card unavailable">
+          <div class="panel-heading"><div><p class="eyebrow">NOTIFICATIONS</p><h2>Not available in this version</h2></div><span class="status-label">NOT_AVAILABLE</span></div>
+          <p class="settings-body muted">The runtime has no alert channel yet. Persisted events remain visible in Activity and Logs.</p>
+        </article>
+      </div>
+      <aside class="settings-side">
+        <article class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">CONFIGURATION STATUS</p><h2 id="settings-status-summary">—</h2></div></div>
+          <div id="settings-status" class="settings-body status-list"></div>
+        </article>
+        <article class="panel settings-card">
+          <div class="panel-heading"><div><p class="eyebrow">RECENT CONFIG CHANGES</p><h2>Local audit log</h2></div></div>
+          <ol id="settings-audit" class="settings-body audit-list"></ol>
+        </article>
+        <article id="settings-safety" class="panel settings-card danger-card">
+          <div class="panel-heading"><div><p class="eyebrow">⚠ DANGEROUS / RESTRICTED</p><h2>Locked by design</h2></div></div>
+          <div class="settings-body">
+            <div class="locked-row"><div><b>Live trading &amp; execution</b><small>Shadow-only system. No signer, orders or swaps exist.</small></div><span class="mode-chip bad">LOCKED</span></div>
+            <div class="locked-row"><div><b>Real fund deployment</b><small>No live capital path exists in this phase.</small></div><span class="mode-chip bad">LOCKED</span></div>
+          </div>
+        </article>
+      </aside>
+    </section>
+  </main>
+  <footer><span>M3M3 local intelligence · Read-only boundary for run data · NO EXECUTION CONTROLS</span><span id="refresh-countdown">poll —</span><span>Missing evidence is never zero.</span></footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>

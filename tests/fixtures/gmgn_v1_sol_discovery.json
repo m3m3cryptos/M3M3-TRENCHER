@@ -1,0 +1,15 @@
+{
+  "chain": "sol",
+  "address": "So11111111111111111111111111111111111111112",
+  "symbol": "DISC",
+  "name": "Sanitized Discovery Token",
+  "liquidity": "900.0",
+  "holder_count": 9,
+  "volume_24h": "360.0",
+  "volume_1h": null,
+  "buys_24h": 3,
+  "sells_24h": 1,
+  "swaps_24h": 4,
+  "price": "0.00001",
+  "market_cap": "10000"
+}

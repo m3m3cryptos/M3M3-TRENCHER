@@ -1,0 +1,13 @@
+> Report copied verbatim from the Codex run 'admission fields' (finished 2026-12-02 07:48 Europe/Madrid, local commit ef07a48 on feat/admission-mcap-age, not yet reviewed or merged). Key result: the owner's cohort A profile (circulating MC <= 100K, pool age <= 7 d, current minimums) would have admitted 0 of 218 Solana tokens of the 2026-11-30 24 h campaign; a follow-up yield analysis of profile variants is running. The 95% outcome-coverage target is not yet verified live.
+
+---
+
+Committed `ef07a48` on `feat/admission-mcap-age`. The working tree is clean. The changes are shadow-only, and the risk liquidity floor remains $50,000.
+
+- **Admission and dashboard.** Both validate the same six fields. Market cap, FDV, and pool age support min/max bounds and the existing missing-data policies. Solana admission uses the highest USD reserve among distinct, fresh GeckoTerminal DEX pools observed for the token. The receipt records the selected pool, source time, and evidence. Circulating cap, FDV, and on-chain mint supply retain separate definitions.
+- **MEASURED — 24-hour dry run.** The $100K circulating-cap and seven-day profile passed **0 of 218** previously admitted Solana tokens. Only 23 had circulating-cap evidence. GeckoTerminal discovery found five young mints with a known cap under $100K, and none met all three existing minimums. Launch curves had substantial discovery volume, but the archived data did not demonstrate sufficient yield under the full profile.
+- **MEASURED — outcome collection.** The collector fixes a pool and source at T and records entry, four exit horizons, the 60-second watch path, and missing-price causes. At **60 requests/hour**, an archive-based simulation fit every entry and exit window. Two live batches returned usable marks for **39 of 40** pools. The **95% prospective entry/exit coverage target remains unverified**.
+- **MEASURED — GMGN comparison.** Across 30 young single-observed-pool matches, median GeckoTerminal/GMGN ratios were **0.406× for liquidity** and **1.000× for FDV**. The archive yielded one comparable large multi-pool match and zero matched circulating caps, so those comparisons have limited coverage.
+- **Verification.** **188 focused tests passed** with one worker. Both archived eight-hour campaigns replayed `MATCH` on both chains, and the frozen three-row hashes passed.
+
+The candidate register, missed-opportunity sampling design, and measurements are documented alongside the admission design, launchpad study, and quote feasibility study.

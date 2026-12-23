@@ -1,0 +1,23 @@
+{
+  "normalized": {
+    "identity": {
+      "chain": "robinhood",
+      "address": "0x1111111111111111111111111111111111111111",
+      "symbol": "RHV1",
+      "name": "Sanitized Robinhood Token"
+    },
+    "market": {
+      "liquidity": 0,
+      "holder_count": 0,
+      "market_cap": "15000.25",
+      "price": "0.00042"
+    },
+    "flow": {
+      "volume_24h": "0",
+      "volume_1h": "0",
+      "buys_24h": 0,
+      "sells_24h": 0,
+      "swaps_24h": 0
+    }
+  }
+}
