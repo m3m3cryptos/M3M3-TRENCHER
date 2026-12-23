@@ -1,0 +1,15 @@
+{
+  "address": "0x1111111111111111111111111111111111111111",
+  "symbol": "RHINFO",
+  "name": "Sanitized Robinhood Token Info",
+  "liquidity": 0,
+  "holder_count": 0,
+  "price": {
+    "price": "0",
+    "volume_24h": "0",
+    "volume_1h": "0",
+    "buys_24h": 0,
+    "sells_24h": 0,
+    "swaps_24h": 0
+  }
+}

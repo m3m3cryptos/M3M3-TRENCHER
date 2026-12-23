@@ -1,0 +1,66 @@
+{
+  "schema_version": "evm-v3-pool-metadata-observation/v1",
+  "chain": "eip155:12345",
+  "pool_address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "block_number": 1,
+  "source_identifier": "synthetic:pool-metadata-1",
+  "calls": {
+    "token0": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_call",
+        "params": [
+          {
+            "to": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "data": "0x0dfe1681"
+          },
+          "0x1"
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": "0x0000000000000000000000004444444444444444444444444444444444444444"
+      }
+    },
+    "token1": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "eth_call",
+        "params": [
+          {
+            "to": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "data": "0xd21220a7"
+          },
+          "0x1"
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": "0x0000000000000000000000005555555555555555555555555555555555555555"
+      }
+    },
+    "factory": {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "eth_call",
+        "params": [
+          {
+            "to": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "data": "0xc45a0155"
+          },
+          "0x1"
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": "0x0000000000000000000000006666666666666666666666666666666666666666"
+      }
+    }
+  }
+}

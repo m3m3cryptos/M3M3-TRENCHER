@@ -1,0 +1,82 @@
+{
+  "chains": {
+    "robinhood": {
+      "filters": [
+        {
+          "enabled": true,
+          "field": "liquidity_usd",
+          "max": null,
+          "min": 25000,
+          "missing_policy": "reject"
+        },
+        {
+          "enabled": true,
+          "field": "volume_1h_usd",
+          "max": null,
+          "min": 2000,
+          "missing_policy": "pending",
+          "pending_ttl_seconds": 300
+        },
+        {
+          "enabled": true,
+          "field": "swap_count_24h",
+          "max": null,
+          "min": 75,
+          "missing_policy": "pass"
+        }
+      ],
+      "stale_max_age_seconds": 120
+    },
+    "solana": {
+      "filters": [
+        {
+          "enabled": true,
+          "field": "liquidity_usd",
+          "max": null,
+          "min": 10000,
+          "missing_policy": "reject"
+        },
+        {
+          "enabled": true,
+          "field": "volume_1h_usd",
+          "max": null,
+          "min": 500,
+          "missing_policy": "pending",
+          "pending_ttl_seconds": 300
+        },
+        {
+          "enabled": true,
+          "field": "swap_count_24h",
+          "max": null,
+          "min": 30,
+          "missing_policy": "pass"
+        },
+        {
+          "enabled": true,
+          "field": "fdv_usd",
+          "max": 150000,
+          "min": 20000,
+          "missing_policy": "reject"
+        },
+        {
+          "enabled": true,
+          "field": "pool_age_seconds",
+          "max": 604800,
+          "min": null,
+          "missing_policy": "reject"
+        }
+      ],
+      "stale_max_age_seconds": 120
+    }
+  },
+  "created_by": "manual",
+  "name": "cohort-a-fdv20k-150k-age7d-liq10k-vol500-sw30",
+  "parent_digest": "35508d3697b773c78c05cd598f48daadd4b47f6545ace4de8b18bb2db6da00e1",
+  "sample": {
+    "near_limit_band_pct": 20,
+    "rate": 0.05,
+    "seed": "fc-v0"
+  },
+  "schema_version": "m3m3-admission-profile/v0",
+  "version": 1
+}

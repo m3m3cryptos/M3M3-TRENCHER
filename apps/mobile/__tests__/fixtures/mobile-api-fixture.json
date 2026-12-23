@@ -1,0 +1,1394 @@
+{
+ "_comment": "Generated from m3m3.dashboard.fixture_v1.FixtureReadModelV1 (the model the mobile API serves in --mode fixture). Regenerate with the command in apps/mobile/README.md.",
+ "closed": {
+  "activity": {
+   "bounded_limit": 200,
+   "count": 8,
+   "derived": true,
+   "events": [
+    {
+     "category": "DECISION",
+     "component": "decision_gate",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-8",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "WATCH",
+     "timestamp": "2026-10-23T12:04:59Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "DECISION"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "holder",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-7",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "PARTIAL",
+     "timestamp": "2026-10-23T12:04:58Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "GMGN_ENRICHMENT"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "security",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-6",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "AVAILABLE",
+     "timestamp": "2026-10-23T12:04:57Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "RPC_SECURITY"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "activity",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-5",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "PARTIAL",
+     "timestamp": "2026-10-23T12:04:56Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "SNAPSHOT_ADDED"
+    },
+    {
+     "category": "DISCOVERY",
+     "component": "evidence_acquisition",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-4",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "CANDIDATE",
+     "timestamp": "2026-10-23T12:04:55Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "TOKEN_DISCOVERED"
+    },
+    {
+     "category": "PROVIDER",
+     "component": "solana_rpc",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-3",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "DEGRADED",
+     "timestamp": "2026-10-23T12:03:40Z",
+     "token": null,
+     "type": "PROVIDER_DEGRADED"
+    },
+    {
+     "category": "PROVIDER",
+     "component": "solana_rpc",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-2",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "AVAILABLE",
+     "timestamp": "2026-10-23T12:03:55Z",
+     "token": null,
+     "type": "PROVIDER_RECOVERED"
+    },
+    {
+     "category": "SYSTEM",
+     "component": "campaign",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-1",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-dashboard-v1",
+     "source": "fixture",
+     "status": "LIVE",
+     "timestamp": "2026-10-23T12:00:00Z",
+     "token": null,
+     "type": "RUN_STATUS_CHANGE"
+    }
+   ],
+   "filters": [
+    "ALL",
+    "DISCOVERY",
+    "EVIDENCE",
+    "PROVIDER",
+    "DECISION",
+    "RISK",
+    "OUTCOME",
+    "SYSTEM",
+    "ERROR"
+   ],
+   "fixture_synthetic": true,
+   "run_id": "fixture-dashboard-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE"
+  },
+  "providers": {
+   "providers": [
+    {
+     "attempts": 650,
+     "consecutive_failures": 0,
+     "failures": 10,
+     "last_success_at_utc": "2026-10-20T21:11:11Z",
+     "observations": 1284,
+     "provider_name": "gecko",
+     "rate_limits": 2,
+     "status": "HEALTHY",
+     "successes": 640,
+     "updated_at_utc": "2026-10-20T21:11:11Z"
+    },
+    {
+     "attempts": 0,
+     "consecutive_failures": 0,
+     "failures": 0,
+     "last_success_at_utc": null,
+     "observations": 0,
+     "provider_name": "gmgn",
+     "rate_limits": 0,
+     "status": "DISABLED",
+     "successes": 0,
+     "updated_at_utc": null
+    }
+   ],
+   "run_id": "fixture-dashboard-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE"
+  },
+  "readiness": {
+   "blocker_count": 3,
+   "blockers": [
+    "AGGREGATE_SCORE_MISSING",
+    "INSUFFICIENT_TEMPORAL_SPAN",
+    "REQUIRED_COMPONENT_COVERAGE_LOW"
+   ],
+   "dataset": {
+    "health": {
+     "audit_status": "VALID",
+     "temporal_span": {
+      "days": 0.25
+     },
+     "top_n_concentration": {
+      "ratio": 0.71
+     },
+     "usable_ratio": 0.42,
+     "usable_tokens": 18
+    }
+   },
+   "decision": {
+    "distribution": {
+     "collapse_flag": true,
+     "counts": {
+      "ENTER": 0,
+      "REJECT": 0,
+      "WATCH": 42
+     }
+    }
+   },
+   "feature": {
+    "coverage": {
+     "activity": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "developer": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "holder": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "lineage": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "liquidity": {
+      "AVAILABLE": 38,
+      "DEGRADED": 0,
+      "MISSING": 0,
+      "PARTIAL": 4,
+      "coverage_ratio": 0.9
+     },
+     "market": {
+      "AVAILABLE": 42,
+      "DEGRADED": 0,
+      "MISSING": 0,
+      "PARTIAL": 0,
+      "coverage_ratio": 1.0
+     },
+     "migration": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "security": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "wallet": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     }
+    }
+   },
+   "outcome": {
+    "coverage": {
+     "1800": {
+      "COMPLETE": 3,
+      "MISSING_INPUT": 35,
+      "PARTIAL": 4,
+      "coverage_ratio": 0.17
+     },
+     "300": {
+      "COMPLETE": 8,
+      "MISSING_INPUT": 29,
+      "PARTIAL": 5,
+      "coverage_ratio": 0.31,
+      "missing_reasons": {
+       "TARGET_EVIDENCE_MISSING": 29
+      },
+      "target_lag_seconds": {
+       "median": 22
+      }
+     },
+     "3600": {
+      "COMPLETE": 2,
+      "MISSING_INPUT": 38,
+      "PARTIAL": 2,
+      "coverage_ratio": 0.1
+     },
+     "600": {
+      "COMPLETE": 6,
+      "MISSING_INPUT": 30,
+      "PARTIAL": 6,
+      "coverage_ratio": 0.29
+     }
+    }
+   },
+   "outliers": [],
+   "paper_trading": {
+    "all_operational": false,
+    "capabilities": {
+     "circuit_breakers": "PARTIAL",
+     "quote_source": "MISSING"
+    }
+   },
+   "provider": {
+    "health": {
+     "status": "EVIDENCE_ONLY"
+    }
+   },
+   "report_digest": "fixture-digest-v1",
+   "risk": {
+    "distribution": {
+     "collapse_flag": false,
+     "counts": {
+      "ALLOW": 0,
+      "BLOCK": 30,
+      "DEFER": 12
+     }
+    }
+   },
+   "run_id": "fixture-dashboard-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "score_confidence_health": {
+    "aggregate_score": {
+     "presence_ratio": 0.0
+    },
+    "confidence": {
+     "degenerate": true,
+     "presence_ratio": 1.0
+    }
+   },
+   "source_schema_version": "m3m3-calibration-readiness-report/v1",
+   "status": "AVAILABLE",
+   "verdict": "NOT_READY"
+  },
+  "status": {
+   "blocker_count": 3,
+   "classification_policy": "m3m3-dashboard-run-classification-policy/v1",
+   "classification_policy_digest": "ba12464de38da4c960a4a0e391b490b474cc6aae35f8b20f317da16c0d63677b",
+   "components": [
+    {
+     "display_status": "STOPPED \u00b7 RUN CLOSED",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:11:56Z",
+     "name": "market",
+     "status": "STOPPED"
+    },
+    {
+     "display_status": "STOPPED \u00b7 RUN CLOSED",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:12:08Z",
+     "name": "intake",
+     "status": "STOPPED"
+    },
+    {
+     "display_status": "STOPPED \u00b7 RUN CLOSED",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:12:27Z",
+     "name": "runtime",
+     "status": "STOPPED"
+    },
+    {
+     "display_status": "STOPPED \u00b7 RUN CLOSED",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:11:51Z",
+     "name": "collector",
+     "status": "STOPPED"
+    },
+    {
+     "display_status": "VALID",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T23:30:52Z",
+     "name": "ledger",
+     "status": "VALID"
+    },
+    {
+     "display_status": "MATCH",
+     "failures": 0,
+     "lag": null,
+     "last_update": "2026-10-20T23:30:52Z",
+     "name": "replay",
+     "status": "MATCH"
+    }
+   ],
+   "counts": {
+    "decisions": 42,
+    "failed": 0,
+    "fused_snapshots": 620,
+    "market_observations": 1284,
+    "pending": 0
+   },
+   "execution_enabled": false,
+   "frontier": {
+    "final_frozen": true,
+    "generation": 7,
+    "lifecycle_state": "FINAL_FROZEN",
+    "pending_members": 0
+   },
+   "ledger_status": "VALID",
+   "provider_status": "AVAILABLE",
+   "readiness_verdict": "NOT_READY",
+   "replay_status": "MATCH",
+   "run_created_at": "2026-10-20T15:10:24.000000Z",
+   "run_id": "fixture-dashboard-v1",
+   "run_last_activity_at": "2026-10-20T23:30:52.000000Z",
+   "run_status": "CLOSED",
+   "runtime_state": "STOPPED",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "shadow_only": true,
+   "system_status": "VERIFIED"
+  },
+  "tokens": {
+   "count": 2,
+   "run_id": "fixture-dashboard-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE",
+   "tokens": [
+    {
+     "address": "So11111111111111111111111111111111111111112",
+     "aggregate_score": null,
+     "analytical_decision": "WATCH",
+     "availability": "AVAILABLE",
+     "chain": "solana",
+     "component_statuses": {
+      "activity": "PARTIAL",
+      "developer": "PARTIAL",
+      "holder": "PARTIAL",
+      "lineage": "MISSING",
+      "migration": "MISSING",
+      "security": "AVAILABLE",
+      "wallet": "PARTIAL"
+     },
+     "confidence": 0.0,
+     "coverage": 0.38,
+     "evidence": {},
+     "fixture_synthetic": true,
+     "freshness": "2026-10-20T21:11:11Z",
+     "gmgn_enriched": true,
+     "id": "So11111111111111111111111111111111111111112",
+     "insights": {
+      "bundler_wallet_count": 2,
+      "creator_identity": "FixtureCreator111111111111111111111111111",
+      "fresh_wallet_rate": 0.12,
+      "holder_count": 128,
+      "known_quality_wallet_count": 3,
+      "sniper_wallet_count": 0,
+      "top10_concentration": 0.31
+     },
+     "market": {
+      "liquidity_usd": 68240,
+      "market_cap_usd": 420000,
+      "price_usd": 0.0042,
+      "volume_24h_usd": 128000
+     },
+     "name": "Synthetic fixture candidate",
+     "network": "mainnet",
+     "pool_created_at": "2026-10-23T11:58:00Z",
+     "probability": 0.0,
+     "provider": [
+      "source:market:canonical_fused_snapshot"
+     ],
+     "reason_codes": [
+      "AGGREGATE_SCORE_MISSING",
+      "LOW_COVERAGE"
+     ],
+     "risk_verdict": "BLOCK",
+     "symbol": "FIX",
+     "timestamp": "2026-10-20T21:11:28Z",
+     "token": "So11\u20261112"
+    },
+    {
+     "address": "0x1234567890abcdef1234567890abcdef1234abcd",
+     "aggregate_score": null,
+     "analytical_decision": "WATCH",
+     "availability": "DEGRADED",
+     "chain": "base",
+     "component_statuses": {
+      "activity": "PARTIAL",
+      "developer": "PARTIAL",
+      "holder": "PARTIAL",
+      "lineage": "MISSING",
+      "migration": "MISSING",
+      "security": "AVAILABLE",
+      "wallet": "PARTIAL"
+     },
+     "confidence": 0.0,
+     "coverage": 0.19,
+     "evidence": {},
+     "fixture_synthetic": true,
+     "freshness": null,
+     "gmgn_enriched": false,
+     "id": "0x1234567890abcdef1234567890abcdef1234abcd",
+     "insights": {
+      "bundler_wallet_count": null,
+      "creator_identity": null,
+      "fresh_wallet_rate": null,
+      "holder_count": null,
+      "known_quality_wallet_count": null,
+      "sniper_wallet_count": null,
+      "top10_concentration": null
+     },
+     "market": {
+      "liquidity_usd": null,
+      "market_cap_usd": null,
+      "price_usd": null,
+      "volume_24h_usd": null
+     },
+     "name": null,
+     "network": "mainnet",
+     "pool_created_at": null,
+     "probability": 0.0,
+     "provider": [],
+     "reason_codes": [
+      "REQUIRED_COMPONENT_MISSING"
+     ],
+     "risk_verdict": "DEFER",
+     "symbol": null,
+     "timestamp": "2026-10-20T21:10:28Z",
+     "token": "0x123456\u2026abcd"
+    }
+   ]
+  }
+ },
+ "live": {
+  "activity": {
+   "bounded_limit": 200,
+   "count": 8,
+   "derived": true,
+   "events": [
+    {
+     "category": "DECISION",
+     "component": "decision_gate",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-8",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "WATCH",
+     "timestamp": "2026-10-23T12:04:59Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "DECISION"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "holder",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-7",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "PARTIAL",
+     "timestamp": "2026-10-23T12:04:58Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "GMGN_ENRICHMENT"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "security",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-6",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "AVAILABLE",
+     "timestamp": "2026-10-23T12:04:57Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "RPC_SECURITY"
+    },
+    {
+     "category": "EVIDENCE",
+     "component": "activity",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-5",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "PARTIAL",
+     "timestamp": "2026-10-23T12:04:56Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "SNAPSHOT_ADDED"
+    },
+    {
+     "category": "DISCOVERY",
+     "component": "evidence_acquisition",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-4",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "CANDIDATE",
+     "timestamp": "2026-10-23T12:04:55Z",
+     "token": "So11111111111111111111111111111111111111112",
+     "type": "TOKEN_DISCOVERED"
+    },
+    {
+     "category": "PROVIDER",
+     "component": "solana_rpc",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-3",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "DEGRADED",
+     "timestamp": "2026-10-23T12:03:40Z",
+     "token": null,
+     "type": "PROVIDER_DEGRADED"
+    },
+    {
+     "category": "PROVIDER",
+     "component": "solana_rpc",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-2",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "AVAILABLE",
+     "timestamp": "2026-10-23T12:03:55Z",
+     "token": null,
+     "type": "PROVIDER_RECOVERED"
+    },
+    {
+     "category": "SYSTEM",
+     "component": "campaign",
+     "detail": {
+      "fixture_synthetic": true
+     },
+     "event_id": "fixture-event-1",
+     "reason_codes": [
+      "FIXTURE_SYNTHETIC"
+     ],
+     "run_id": "fixture-live-v1",
+     "source": "fixture",
+     "status": "LIVE",
+     "timestamp": "2026-10-23T12:00:00Z",
+     "token": null,
+     "type": "RUN_STATUS_CHANGE"
+    }
+   ],
+   "filters": [
+    "ALL",
+    "DISCOVERY",
+    "EVIDENCE",
+    "PROVIDER",
+    "DECISION",
+    "RISK",
+    "OUTCOME",
+    "SYSTEM",
+    "ERROR"
+   ],
+   "fixture_synthetic": true,
+   "run_id": "fixture-live-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE"
+  },
+  "providers": {
+   "providers": [
+    {
+     "attempts": 650,
+     "consecutive_failures": 0,
+     "failures": 10,
+     "last_success_at_utc": "2026-10-20T21:11:11Z",
+     "observations": 1284,
+     "provider_name": "gecko",
+     "rate_limits": 2,
+     "status": "HEALTHY",
+     "successes": 640,
+     "updated_at_utc": "2026-10-20T21:11:11Z"
+    },
+    {
+     "attempts": 8,
+     "consecutive_failures": 0,
+     "failures": 0,
+     "last_success_at_utc": "2026-10-23T12:04:58Z",
+     "observations": 0,
+     "provider_name": "gmgn",
+     "rate_limits": 0,
+     "status": "AVAILABLE",
+     "successes": 8,
+     "updated_at_utc": null
+    }
+   ],
+   "run_id": "fixture-live-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE"
+  },
+  "readiness": {
+   "blocker_count": 3,
+   "blockers": [
+    "AGGREGATE_SCORE_MISSING",
+    "INSUFFICIENT_TEMPORAL_SPAN",
+    "REQUIRED_COMPONENT_COVERAGE_LOW"
+   ],
+   "dataset": {
+    "health": {
+     "audit_status": "VALID",
+     "temporal_span": {
+      "days": 0.25
+     },
+     "top_n_concentration": {
+      "ratio": 0.71
+     },
+     "usable_ratio": 0.42,
+     "usable_tokens": 18
+    }
+   },
+   "decision": {
+    "distribution": {
+     "collapse_flag": true,
+     "counts": {
+      "ENTER": 0,
+      "REJECT": 0,
+      "WATCH": 42
+     }
+    }
+   },
+   "feature": {
+    "coverage": {
+     "activity": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "developer": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "holder": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "lineage": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "liquidity": {
+      "AVAILABLE": 38,
+      "DEGRADED": 0,
+      "MISSING": 0,
+      "PARTIAL": 4,
+      "coverage_ratio": 0.9
+     },
+     "market": {
+      "AVAILABLE": 42,
+      "DEGRADED": 0,
+      "MISSING": 0,
+      "PARTIAL": 0,
+      "coverage_ratio": 1.0
+     },
+     "migration": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "security": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     },
+     "wallet": {
+      "AVAILABLE": 0,
+      "DEGRADED": 0,
+      "MISSING": 42,
+      "PARTIAL": 0,
+      "coverage_ratio": 0.0
+     }
+    }
+   },
+   "outcome": {
+    "coverage": {
+     "1800": {
+      "COMPLETE": 3,
+      "MISSING_INPUT": 35,
+      "PARTIAL": 4,
+      "coverage_ratio": 0.17
+     },
+     "300": {
+      "COMPLETE": 8,
+      "MISSING_INPUT": 29,
+      "PARTIAL": 5,
+      "coverage_ratio": 0.31,
+      "missing_reasons": {
+       "TARGET_EVIDENCE_MISSING": 29
+      },
+      "target_lag_seconds": {
+       "median": 22
+      }
+     },
+     "3600": {
+      "COMPLETE": 2,
+      "MISSING_INPUT": 38,
+      "PARTIAL": 2,
+      "coverage_ratio": 0.1
+     },
+     "600": {
+      "COMPLETE": 6,
+      "MISSING_INPUT": 30,
+      "PARTIAL": 6,
+      "coverage_ratio": 0.29
+     }
+    }
+   },
+   "outliers": [],
+   "paper_trading": {
+    "all_operational": false,
+    "capabilities": {
+     "circuit_breakers": "PARTIAL",
+     "quote_source": "MISSING"
+    }
+   },
+   "provider": {
+    "health": {
+     "status": "EVIDENCE_ONLY"
+    }
+   },
+   "report_digest": "fixture-digest-v1",
+   "risk": {
+    "distribution": {
+     "collapse_flag": false,
+     "counts": {
+      "ALLOW": 0,
+      "BLOCK": 30,
+      "DEFER": 12
+     }
+    }
+   },
+   "run_id": "fixture-live-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "score_confidence_health": {
+    "aggregate_score": {
+     "presence_ratio": 0.0
+    },
+    "confidence": {
+     "degenerate": true,
+     "presence_ratio": 1.0
+    }
+   },
+   "source_schema_version": "m3m3-calibration-readiness-report/v1",
+   "status": "AVAILABLE",
+   "verdict": "NOT_READY"
+  },
+  "status": {
+   "blocker_count": 3,
+   "classification_policy": "m3m3-dashboard-run-classification-policy/v1",
+   "classification_policy_digest": "ba12464de38da4c960a4a0e391b490b474cc6aae35f8b20f317da16c0d63677b",
+   "components": [
+    {
+     "display_status": "RUNNING",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:11:56Z",
+     "name": "market",
+     "status": "RUNNING"
+    },
+    {
+     "display_status": "RUNNING",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:12:08Z",
+     "name": "intake",
+     "status": "RUNNING"
+    },
+    {
+     "display_status": "RUNNING",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:12:27Z",
+     "name": "runtime",
+     "status": "RUNNING"
+    },
+    {
+     "display_status": "RUNNING",
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T21:11:51Z",
+     "name": "collector",
+     "status": "RUNNING"
+    },
+    {
+     "failures": 0,
+     "lag": 0,
+     "last_update": "2026-10-20T23:30:52Z",
+     "name": "ledger",
+     "status": "VALID"
+    },
+    {
+     "failures": 0,
+     "lag": null,
+     "last_update": "2026-10-20T23:30:52Z",
+     "name": "replay",
+     "status": "MATCH"
+    }
+   ],
+   "counts": {
+    "decisions": 7,
+    "failed": 0,
+    "fused_snapshots": 620,
+    "market_observations": 1284,
+    "pending": 1
+   },
+   "execution_enabled": false,
+   "frontier": {
+    "final_frozen": true,
+    "generation": 7,
+    "lifecycle_state": "FINAL_FROZEN",
+    "pending_members": 0
+   },
+   "ledger_status": "VALID",
+   "provider_status": "AVAILABLE",
+   "readiness_verdict": "NOT_READY",
+   "replay_status": "MATCH",
+   "run_created_at": "2026-10-23T12:00:00.000000Z",
+   "run_id": "fixture-live-v1",
+   "run_last_activity_at": "2026-10-23T12:04:59.000000Z",
+   "run_status": "LIVE",
+   "runtime_state": "RUNNING",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "shadow_only": true,
+   "system_status": "RUNNING"
+  },
+  "token": {
+   "address": "So11111111111111111111111111111111111111112",
+   "aggregate_score": null,
+   "analytical_decision": "WATCH",
+   "availability": "AVAILABLE",
+   "chain": "solana",
+   "component_panels": {
+    "activity": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "PARTIAL",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "developer": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "PARTIAL",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "holder": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "PARTIAL",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "lineage": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "MISSING",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "market": {
+     "feature_values": {
+      "liquidity_usd": 68240,
+      "market_cap_usd": 420000,
+      "price_usd": 0.0042,
+      "volume_24h_usd": 128000
+     },
+     "observed_at": "2026-10-20T21:11:11Z",
+     "provider": "fixture_market",
+     "quality": 1.0,
+     "score": null,
+     "source_cutoff": "2026-10-20T21:11:28Z",
+     "status": "AVAILABLE",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "migration": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "MISSING",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "security": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "gmgn+solana_rpc",
+     "quality": 0.8,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "AVAILABLE",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    },
+    "wallet": {
+     "feature_values": {},
+     "observed_at": "2026-10-23T12:04:58Z",
+     "provider": "fixture",
+     "quality": 0.5,
+     "score": null,
+     "source_cutoff": "2026-10-23T12:04:58Z",
+     "status": "PARTIAL",
+     "why": [
+      "FIXTURE_SYNTHETIC"
+     ]
+    }
+   },
+   "confidence": 0.0,
+   "coverage": 0.38,
+   "evaluation_id": "fixture-eval-1",
+   "fixture_synthetic": true,
+   "freshness": "2026-10-20T21:11:11Z",
+   "fusion": {
+    "fusion_version": "m3m3-fusion/v1"
+   },
+   "future_panels": {
+    "developer_reputation": "NOT_IMPLEMENTED",
+    "holders": "NOT_IMPLEMENTED",
+    "lineage": "NOT_IMPLEMENTED",
+    "migration": "NOT_IMPLEMENTED",
+    "post_buy_monitoring": "NOT_IMPLEMENTED",
+    "security": "NOT_IMPLEMENTED",
+    "wallet_intelligence": "NOT_IMPLEMENTED"
+   },
+   "gmgn_enriched": true,
+   "id": "So11111111111111111111111111111111111111112",
+   "insights": {
+    "bundler_wallet_count": 2,
+    "creator_identity": "FixtureCreator111111111111111111111111111",
+    "fresh_wallet_rate": 0.12,
+    "holder_count": 128,
+    "known_quality_wallet_count": 3,
+    "sniper_wallet_count": 0,
+    "top10_concentration": 0.31
+   },
+   "ledger_entry_id": "fixture-ledger-1",
+   "market": {
+    "liquidity_usd": 68240,
+    "market_cap_usd": 420000,
+    "price_usd": 0.0042,
+    "volume_24h_usd": 128000
+   },
+   "name": "Synthetic fixture candidate",
+   "network": "mainnet",
+   "outcomes": [
+    {
+     "derived": {
+      "price_return_ratio": 0.04
+     },
+     "horizon_seconds": 300,
+     "reason_codes": [],
+     "status": "COMPLETE",
+     "target_lag_seconds": 18
+    }
+   ],
+   "probability": 0.0,
+   "provenance": {
+    "source_versions": {
+     "source:market:canonical_fused_snapshot": "m3m3-fusion/v1"
+    }
+   },
+   "provider": [
+    "source:market:canonical_fused_snapshot"
+   ],
+   "readiness": {
+    "missing_required": [
+     "activity",
+     "security"
+    ],
+    "optional_missing": [
+     "wallet"
+    ]
+   },
+   "reason_codes": [
+    "AGGREGATE_SCORE_MISSING",
+    "LOW_COVERAGE"
+   ],
+   "risk_verdict": "BLOCK",
+   "run_id": "fixture-live-v1",
+   "signal_components": {
+    "liquidity": {
+     "status": "VALUE",
+     "unit": "USD",
+     "value": 68240
+    },
+    "market": {
+     "status": "VALUE",
+     "unit": "USD",
+     "value": 0.0042
+    },
+    "wallet": {
+     "status": "MISSING",
+     "unit": null,
+     "value": null
+    }
+   },
+   "symbol": "FIX",
+   "timestamp": "2026-10-20T21:11:28Z",
+   "token": "So11\u20261112"
+  },
+  "tokens": {
+   "count": 2,
+   "run_id": "fixture-live-v1",
+   "schema_version": "m3m3-dashboard-read-model/v1",
+   "status": "AVAILABLE",
+   "tokens": [
+    {
+     "address": "So11111111111111111111111111111111111111112",
+     "aggregate_score": null,
+     "analytical_decision": "WATCH",
+     "availability": "AVAILABLE",
+     "chain": "solana",
+     "component_statuses": {
+      "activity": "PARTIAL",
+      "developer": "PARTIAL",
+      "holder": "PARTIAL",
+      "lineage": "MISSING",
+      "migration": "MISSING",
+      "security": "AVAILABLE",
+      "wallet": "PARTIAL"
+     },
+     "confidence": 0.0,
+     "coverage": 0.38,
+     "evidence": {},
+     "fixture_synthetic": true,
+     "freshness": "2026-10-20T21:11:11Z",
+     "gmgn_enriched": true,
+     "id": "So11111111111111111111111111111111111111112",
+     "insights": {
+      "bundler_wallet_count": 2,
+      "creator_identity": "FixtureCreator111111111111111111111111111",
+      "fresh_wallet_rate": 0.12,
+      "holder_count": 128,
+      "known_quality_wallet_count": 3,
+      "sniper_wallet_count": 0,
+      "top10_concentration": 0.31
+     },
+     "market": {
+      "liquidity_usd": 68240,
+      "market_cap_usd": 420000,
+      "price_usd": 0.0042,
+      "volume_24h_usd": 128000
+     },
+     "name": "Synthetic fixture candidate",
+     "network": "mainnet",
+     "pool_created_at": "2026-10-23T11:58:00Z",
+     "probability": 0.0,
+     "provider": [
+      "source:market:canonical_fused_snapshot"
+     ],
+     "reason_codes": [
+      "AGGREGATE_SCORE_MISSING",
+      "LOW_COVERAGE"
+     ],
+     "risk_verdict": "BLOCK",
+     "symbol": "FIX",
+     "timestamp": "2026-10-20T21:11:28Z",
+     "token": "So11\u20261112"
+    },
+    {
+     "address": "0x1234567890abcdef1234567890abcdef1234abcd",
+     "aggregate_score": null,
+     "analytical_decision": "WATCH",
+     "availability": "DEGRADED",
+     "chain": "base",
+     "component_statuses": {
+      "activity": "PARTIAL",
+      "developer": "PARTIAL",
+      "holder": "PARTIAL",
+      "lineage": "MISSING",
+      "migration": "MISSING",
+      "security": "AVAILABLE",
+      "wallet": "PARTIAL"
+     },
+     "confidence": 0.0,
+     "coverage": 0.19,
+     "evidence": {},
+     "fixture_synthetic": true,
+     "freshness": null,
+     "gmgn_enriched": false,
+     "id": "0x1234567890abcdef1234567890abcdef1234abcd",
+     "insights": {
+      "bundler_wallet_count": null,
+      "creator_identity": null,
+      "fresh_wallet_rate": null,
+      "holder_count": null,
+      "known_quality_wallet_count": null,
+      "sniper_wallet_count": null,
+      "top10_concentration": null
+     },
+     "market": {
+      "liquidity_usd": null,
+      "market_cap_usd": null,
+      "price_usd": null,
+      "volume_24h_usd": null
+     },
+     "name": null,
+     "network": "mainnet",
+     "pool_created_at": null,
+     "probability": 0.0,
+     "provider": [],
+     "reason_codes": [
+      "REQUIRED_COMPONENT_MISSING"
+     ],
+     "risk_verdict": "DEFER",
+     "symbol": null,
+     "timestamp": "2026-10-20T21:10:28Z",
+     "token": "0x123456\u2026abcd"
+    }
+   ]
+  }
+ },
+ "runs": {
+  "classification_policy": "m3m3-dashboard-run-classification-policy/v1",
+  "classification_policy_digest": "ba12464de38da4c960a4a0e391b490b474cc6aae35f8b20f317da16c0d63677b",
+  "run_id": "fixture-live-v1",
+  "run_index_schema_version": "m3m3-dashboard-run-index/v1",
+  "runs": [
+   {
+    "classification_reasons": [
+     "EXPLICIT_ACTIVE_LIFECYCLE",
+     "RECENT_DURABLE_ACTIVITY"
+    ],
+    "created_at": "2026-10-23T12:00:00.000000Z",
+    "decision_count": 7,
+    "failed_count": 0,
+    "frontier": {
+     "final_frozen": false,
+     "generation": 8,
+     "lifecycle_state": "PUBLISHED"
+    },
+    "last_activity_at": "2026-10-23T12:04:59.000000Z",
+    "latest_generation": 8,
+    "ledger_status": "VALID",
+    "logical_roots": [
+     {
+      "kind": "fixture",
+      "path": "fixture/fixture-live-v1"
+     }
+    ],
+    "pending_count": 1,
+    "provider_summary": {
+     "providers": [
+      {
+       "provider_name": "gmgn",
+       "status": "AVAILABLE"
+      }
+     ],
+     "status": "AVAILABLE"
+    },
+    "readiness_verdict": "NOT_READY",
+    "replay_status": "UNAVAILABLE",
+    "run_id": "fixture-live-v1",
+    "status": "LIVE",
+    "updated_at": "2026-10-23T12:04:59.000000Z"
+   },
+   {
+    "classification_reasons": [
+     "EXPLICIT_CLEAN_CLOSURE"
+    ],
+    "created_at": "2026-10-20T15:10:24.000000Z",
+    "decision_count": 42,
+    "failed_count": 0,
+    "frontier": {
+     "final_frozen": true,
+     "generation": 7,
+     "lifecycle_state": "FINAL_FROZEN"
+    },
+    "last_activity_at": "2026-10-20T23:30:52.000000Z",
+    "latest_generation": 7,
+    "ledger_status": "VALID",
+    "logical_roots": [
+     {
+      "kind": "fixture",
+      "path": "fixture/fixture-dashboard-v1"
+     }
+    ],
+    "pending_count": 0,
+    "provider_summary": {
+     "providers": [
+      {
+       "provider_name": "gmgn",
+       "status": "DISABLED"
+      }
+     ],
+     "status": "AVAILABLE"
+    },
+    "readiness_verdict": "NOT_READY",
+    "replay_status": "MATCH",
+    "run_id": "fixture-dashboard-v1",
+    "status": "CLOSED",
+    "updated_at": "2026-10-20T23:30:52.000000Z"
+   }
+  ],
+  "schema_version": "m3m3-dashboard-read-model/v1",
+  "selected_run_id": "fixture-live-v1"
+ }
+}

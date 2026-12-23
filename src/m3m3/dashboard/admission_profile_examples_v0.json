@@ -1,0 +1,48 @@
+{
+  "profiles": [
+    {
+      "schema_version": "m3m3-admission-profile/v0",
+      "name": "conservative",
+      "version": 1,
+      "created_by": "manual",
+      "parent_digest": null,
+      "chains": {
+        "solana": {
+          "filters": [
+            {"field": "liquidity_usd", "enabled": true, "min": 20000, "max": null, "missing_policy": "pending", "pending_ttl_seconds": 600},
+            {"field": "pool_age_seconds", "enabled": true, "min": 120, "max": 86400, "missing_policy": "pending", "pending_ttl_seconds": 600}
+          ],
+          "stale_max_age_seconds": 120
+        },
+        "robinhood": {"filters": [], "stale_max_age_seconds": 120}
+      },
+      "sample": {"rate": 0.05, "near_limit_band_pct": 20, "seed": "fc-v0"}
+    },
+    {
+      "schema_version": "m3m3-admission-profile/v0",
+      "name": "active-discovery",
+      "version": 1,
+      "created_by": "manual",
+      "parent_digest": null,
+      "chains": {
+        "solana": {
+          "filters": [
+            {"field": "liquidity_usd", "enabled": true, "min": 10000, "max": null, "missing_policy": "reject"},
+            {"field": "volume_1h_usd", "enabled": true, "min": 1000, "max": null, "missing_policy": "pending", "pending_ttl_seconds": 300},
+            {"field": "swap_count_24h", "enabled": true, "min": 50, "max": null, "missing_policy": "pass"}
+          ],
+          "stale_max_age_seconds": 120
+        },
+        "robinhood": {
+          "filters": [
+            {"field": "liquidity_usd", "enabled": true, "min": 15000, "max": null, "missing_policy": "reject"},
+            {"field": "volume_1h_usd", "enabled": true, "min": 1000, "max": null, "missing_policy": "pending", "pending_ttl_seconds": 300},
+            {"field": "swap_count_24h", "enabled": true, "min": 50, "max": null, "missing_policy": "pass"}
+          ],
+          "stale_max_age_seconds": 120
+        }
+      },
+      "sample": {"rate": 0.05, "near_limit_band_pct": 20, "seed": "fc-v0"}
+    }
+  ]
+}

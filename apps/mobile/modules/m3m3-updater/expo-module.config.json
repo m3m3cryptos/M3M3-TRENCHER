@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["expo.modules.m3m3updater.M3m3UpdaterModule"]
+  }
+}

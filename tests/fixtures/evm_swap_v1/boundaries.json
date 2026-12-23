@@ -1,0 +1,56 @@
+{
+  "chain_id": 12345,
+  "sanitized": true,
+  "malformed_logs_omitted": 0,
+  "rpc": {
+    "receipt": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "transactionHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "blockHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "blockNumber": "0x1",
+        "status": "0x1",
+        "logs": [
+          {
+            "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "transactionHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+            "blockHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+            "blockNumber": "0x1",
+            "logIndex": "0x0",
+            "removed": false,
+            "topics": [
+              "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67",
+              "0x000000000000000000000000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "0x000000000000000000000000cccccccccccccccccccccccccccccccccccccccc"
+            ],
+            "data": "0x80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000000000000000ffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff800000"
+          },
+          {
+            "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "transactionHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+            "blockHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+            "blockNumber": "0x1",
+            "logIndex": "0x1",
+            "removed": false,
+            "topics": [
+              "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
+              "0x3333333333333333333333333333333333333333333333333333333333333333",
+              "0x000000000000000000000000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ],
+            "data": "0xffffffffffffffffffffffffffffffff80000000000000000000000000000000000000000000000000000000000000007fffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fffff0000000000000000000000000000000000000000000000000000000000ffffff"
+          }
+        ]
+      }
+    },
+    "block": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "hash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+        "number": "0x1",
+        "timestamp": "0x1"
+      }
+    }
+  }
+}

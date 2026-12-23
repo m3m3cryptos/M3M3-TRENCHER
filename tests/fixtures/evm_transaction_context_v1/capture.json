@@ -1,0 +1,31 @@
+{
+  "schema_version": "evm-transaction-context-capture/v1",
+  "chain_id": 12345,
+  "query": {
+    "blocks": [1],
+    "target_tx_hashes": [
+      "0x1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+  },
+  "blocks": [
+    {
+      "block_number": 1,
+      "block_hash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "raw_block_response_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "transactions": [
+        {
+          "hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+          "blockHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+          "blockNumber": "0x1",
+          "transactionIndex": "0x0",
+          "from": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "to": "0xcccccccccccccccccccccccccccccccccccccccc",
+          "value": "0x0",
+          "input": "0x3593564c00",
+          "type": "0x2"
+        }
+      ]
+    }
+  ],
+  "payload_hash": "6d023a15861f997931f27a63933b2fb7324312d5bf20c3fae2aebd1f9d165b88"
+}
