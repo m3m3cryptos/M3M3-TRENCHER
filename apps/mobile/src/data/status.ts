@@ -26,8 +26,10 @@ export interface StatusInfo {
   raw: string | null;
 }
 
-const BAD = /FAIL|BLOCK|MISSING|DIVERGED|ERROR|UNAVAILABLE|OFFLINE/;
-const WARN = /UNKNOWN|HISTORICAL|CLOSED|DEGRADED|PARTIAL|WATCH|DEFER|NOT_READY|STOPPED|DISABLED|STALE|WARNING/;
+// Order matters (bad > warn > good, matched by substring), so a word that contains a good one is listed before it:
+// INCOMPLETE contains COMPLETE, INVALID contains VALID, MISMATCH contains MATCH, UNAVAILABLE contains AVAILABLE.
+const BAD = /FAIL|BLOCK|MISSING|DIVERGED|ERROR|UNAVAILABLE|OFFLINE|INVALID|ABORTED|MISMATCH/;
+const WARN = /INCOMPLETE|NOT_READY|NOT_STARTED|NOT_PUBLISHED|UNKNOWN|HISTORICAL|CLOSED|DEGRADED|PARTIAL|WATCH|DEFER|STOPPED|DISABLED|STALE|WARNING/;
 const GOOD = /LIVE|VALID|MATCH|VERIFIED|HEALTHY|AVAILABLE|COMPLETE|RECOVERED|RUNNING|ONLINE|VALUE/;
 
 /** Words the app knows; anything else is shown as UNKNOWN (the raw text is kept in `raw`). */
@@ -39,6 +41,9 @@ const KNOWN: ReadonlySet<string> = new Set([
   'ENTER', 'WATCH', 'REJECT', 'ALLOW', 'DEFER', 'BLOCK',
   'READY', 'NOT_READY', 'CANDIDATE', 'EVIDENCE_ONLY', 'NOT_IMPLEMENTED', 'MISSING_INPUT',
   'FINAL_FROZEN', 'PUBLISHED', 'CLEAN',
+  // V1 provenance campaigns: lifecycle, classification, close and replay states, shown literally.
+  'INCOMPLETE', 'INVALID', 'ABORTED', 'NOT_STARTED', 'DIGEST_MISMATCH', 'STOPPING', 'STARTING', 'NOT_PUBLISHED',
+  'ADMITTED', 'FILTERED',
 ]);
 
 const GLYPH: Record<string, { cue: string; description: string }> = {
@@ -50,10 +55,13 @@ const GLYPH: Record<string, { cue: string; description: string }> = {
   UNKNOWN: { cue: '?', description: 'estado desconocido' },
   MISSING_INPUT: { cue: '∅', description: 'entrada faltante' },
   STALE: { cue: '⏱', description: 'dato obsoleto' },
+  INCOMPLETE: { cue: '◐', description: 'incompleto' },
+  INVALID: { cue: '✕', description: 'inválido' },
+  ABORTED: { cue: '✕', description: 'abortado' },
   OFFLINE: { cue: '⊗', description: 'sin conexión' },
 };
 
-const DATA_GAPS: ReadonlySet<string> = new Set(['MISSING', 'PARTIAL', 'DEGRADED', 'PENDING', 'UNAVAILABLE']);
+const DATA_GAPS: ReadonlySet<string> = new Set(['MISSING', 'PARTIAL', 'DEGRADED', 'PENDING', 'UNAVAILABLE', 'INCOMPLETE']);
 
 export function toneOf(text: string): TokenName {
   const s = text.toUpperCase();

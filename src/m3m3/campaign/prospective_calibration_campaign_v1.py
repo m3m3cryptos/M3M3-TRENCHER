@@ -162,7 +162,7 @@ from m3m3.storage.signal_source_history_v1 import (
     SignalSourceHistoryReaderV1,
     SignalSourceHistoryStoreV1,
 )
-from m3m3.core.atomic_replace_v1 import replace_with_retry
+from m3m3.core.atomic_replace_v1 import read_text_with_retry, replace_with_retry
 
 
 SCHEMA_VERSION = "m3m3-prospective-calibration-campaign/v1"
@@ -417,7 +417,7 @@ def measure_manager_termination_v1(manager: Mapping[str, Any]) -> dict[str, Any]
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    value = json.loads(path.read_text(encoding="utf-8"))
+    value = json.loads(read_text_with_retry(path))
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required:{path}")
     return value

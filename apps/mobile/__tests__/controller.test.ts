@@ -1,6 +1,6 @@
 import { ApiClient } from '../src/api/client';
 import { ConnectionController, validateConnectInput } from '../src/connection/controller';
-import type { ConnectionState } from '../src/connection/machine';
+import { isSignedIn, type ConnectionState } from '../src/connection/machine';
 import { createSecureSessionStorage, STORAGE_KEYS } from '../src/storage/secureStorage';
 import { CAPS, createFakeFetch, pair, type Handler } from './helpers';
 
@@ -312,22 +312,89 @@ describe('startup restore failures', () => {
     mockStore.__store.set(STORAGE_KEYS.profile, JSON.stringify({ server: 5 }));
   });
 
-  it('offline at startup -> OFFLINE and RETRY re-verifies and restores', async () => {
-    mockStore.__store.set(
-      STORAGE_KEYS.profile,
-      JSON.stringify({ server: '192.0.2.20:8766', ssl: false, username: 'tester', expectedInstanceId: CAPS.instance_id }),
-    );
+  const STORED_PROFILE = JSON.stringify({
+    server: '192.0.2.20:8766', ssl: false, username: 'tester', expectedInstanceId: CAPS.instance_id,
+  });
+
+  it('offline at startup with a stored session stays signed in (OFFLINE, session kept); RETRY re-verifies', async () => {
+    mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
     mockStore.__store.set(STORAGE_KEYS.refreshToken, 'refresh-0');
     let down = true;
-    const { controller } = build((r) => {
+    const { controller, requests } = build((r) => {
       if (down) throw new TypeError('offline');
       return okHandler()(r);
     });
     await controller.init();
-    expect(controller.getState()).toMatchObject({ status: 'OFFLINE', from: 'VERIFYING_INSTANCE' });
+    expect(controller.getState()).toMatchObject({ status: 'OFFLINE', from: 'ONLINE', instance: null, reason: 'NETWORK' });
+    expect(isSignedIn(controller.getState())).toBe(true); // the UI keeps the app, never the login screen
+    expect(mockStore.__store.get(STORAGE_KEYS.refreshToken)).toBe('refresh-0');
+    // The instance is unverified: nothing is sent, in particular no refresh token.
+    const before = requests.length;
+    await expect(controller.request('/api/v1/status')).rejects.toMatchObject({ code: 'BLOCKED' });
+    expect(requests).toHaveLength(before);
+    expect(statusOf(controller)).toBe('OFFLINE');
     down = false;
     await controller.retry();
     expect(statusOf(controller)).toBe('ONLINE');
+    await controller.request('/api/v1/status');
+    expect(requests.some((r) => r.path === '/api/v1/auth/refresh')).toBe(true);
+    expect(statusOf(controller)).toBe('ONLINE');
+  });
+
+  it('startup without a stored session and an unreachable server goes to the login screen state', async () => {
+    mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
+    const { controller } = build(() => {
+      throw new TypeError('offline');
+    });
+    await controller.init();
+    expect(controller.getState()).toMatchObject({ status: 'OFFLINE', from: 'VERIFYING_INSTANCE' });
+    expect(isSignedIn(controller.getState())).toBe(false);
+  });
+
+  it('probe ok but the refresh cannot reach the server -> OFFLINE and signed in, token kept', async () => {
+    mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
+    mockStore.__store.set(STORAGE_KEYS.refreshToken, 'refresh-0');
+    const { controller } = build((r) => {
+      if (r.path === '/api/v1/auth/refresh') throw new TypeError('offline');
+      return okHandler()(r);
+    });
+    await controller.init();
+    expect(controller.getState()).toMatchObject({ status: 'OFFLINE', from: 'ONLINE', reason: 'NETWORK' });
+    expect(isSignedIn(controller.getState())).toBe(true);
+    expect(mockStore.__store.get(STORAGE_KEYS.refreshToken)).toBe('refresh-0');
+  });
+
+  it('probe ok but the refresh gets BUSY or 5xx -> DEGRADED and signed in, token kept', async () => {
+    for (const reply of [{ status: 503, body: { error: 'BUSY' }, headers: { 'Retry-After': '3' } }, { status: 500, body: { error: 'INTERNAL_ERROR' } }]) {
+      mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
+      mockStore.__store.set(STORAGE_KEYS.refreshToken, 'refresh-0');
+      const { controller } = build((r) => (r.path === '/api/v1/auth/refresh' ? reply : okHandler()(r)));
+      await controller.init();
+      expect(controller.getState()).toMatchObject({ status: 'DEGRADED', from: 'ONLINE' });
+      expect(isSignedIn(controller.getState())).toBe(true);
+      expect(mockStore.__store.get(STORAGE_KEYS.refreshToken)).toBe('refresh-0');
+    }
+  });
+
+  it('only an authentication failure ends the restored session (rejected refresh token)', async () => {
+    mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
+    mockStore.__store.set(STORAGE_KEYS.refreshToken, 'refresh-0');
+    const { controller } = build((r) =>
+      r.path === '/api/v1/auth/refresh' ? { status: 401, body: { error: 'INVALID_REFRESH_TOKEN' } } : okHandler()(r),
+    );
+    await controller.init();
+    expect(statusOf(controller)).toBe('SESSION_EXPIRED');
+    expect(isSignedIn(controller.getState())).toBe(false);
+    expect(mockStore.__store.has(STORAGE_KEYS.refreshToken)).toBe(false);
+  });
+
+  it('a different instance at startup is still refused (INSTANCE_MISMATCH), the session untouched', async () => {
+    mockStore.__store.set(STORAGE_KEYS.profile, STORED_PROFILE);
+    mockStore.__store.set(STORAGE_KEYS.refreshToken, 'refresh-0');
+    const { controller, requests } = build(okHandler({ ...CAPS, instance_id: 'm3m3-ffffffffffffffff' }));
+    await controller.init();
+    expect(statusOf(controller)).toBe('INSTANCE_MISMATCH');
+    expect(requests.every((r) => r.path === '/api/v1/capabilities')).toBe(true);
   });
 });
 

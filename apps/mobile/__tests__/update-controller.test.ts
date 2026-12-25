@@ -109,6 +109,14 @@ function build(over: Partial<UpdateControllerDeps> = {}, fake = fakeNative()) {
 }
 
 describe('check', () => {
+  it('never asks the server without an own versionCode (dev builds pass null): manual checks included', async () => {
+    const { controller, request } = build({ currentVersionCode: null });
+    await controller.check('connect');
+    await controller.check('manual' as never);
+    expect(request).not.toHaveBeenCalled();
+    expect(controller.getSnapshot().mandatory).toBe(false);
+  });
+
   it('requests the update route with the own versionCode and stores the result', async () => {
     const { controller, request } = build();
     await controller.check('connect');

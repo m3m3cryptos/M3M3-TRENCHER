@@ -33,8 +33,43 @@ export interface ComponentHealthView {
   lag: number | null;
 }
 
+/** `campaign_lifecycle` of a V1 provenance campaign's status (absent for legacy runs). */
+export interface CampaignLifecycleView {
+  state: string | null;
+  classification: string | null;
+  finalizationStatus: string | null;
+  admissionClosed: boolean | null;
+  reasonCodes: string[] | null;
+  updatedAt: string | null;
+  /** B07 close certification as projected inside `campaign_lifecycle`; null when the campaign has none. */
+  certificationVerdict: string | null;
+}
+
+export interface JournalHeadView {
+  owner: string;
+  sequence: number | null;
+  hasDigest: boolean;
+}
+
 export interface StatusView {
   runId: string | null;
+  /** True when the status payload carries V1 provenance fields (`campaign_lifecycle`). Legacy runs: false. */
+  isV1: boolean;
+  /** `chain_scope` of the payload (e.g. ["solana"]); null when the payload has none. */
+  chainScope: string[] | null;
+  campaign: CampaignLifecycleView | null;
+  /** B07 close certification (`certification_verdict`, PENDING / PASS / FAIL) from the shared read model; null when absent. */
+  certificationVerdict: string | null;
+  /** Independent offline replay of the close (`pending` / `MATCH` / `ERROR`), linked by the server; null when absent. */
+  independentReplay: string | null;
+  /** Server's one-line certification summary and, on FAIL, its cause code. */
+  certificationSummary: string | null;
+  certificationCause: string | null;
+  /** Evidence-provenance proof status and journal heads (V1). */
+  provenance: { lastPrefixStatus: string | null; journalHeads: JournalHeadView[] | null } | null;
+  runClassificationReasons: string[] | null;
+  /** Per count: AVAILABLE (a real number, 0 included) or UNAVAILABLE (null). Null when the payload has no map. */
+  countsAvailability: Record<string, string> | null;
   /** `run_status` of the payload; null when absent. */
   runState: RunState | null;
   systemStatus: string | null;
@@ -139,6 +174,14 @@ export interface MarketView {
   priceUsd: number | null;
   liquidityUsd: number | null;
   marketCapUsd: number | null;
+  /** Fully diluted valuation. A different quantity from market cap: never shown as one or the other. */
+  fdvUsd: number | null;
+  fdvBasis: string | null;
+  marketCapBasis: string | null;
+  liquidityBasis: string | null;
+  poolAgeSeconds: number | null;
+  poolAddress: string | null;
+  marketObservedAt: string | null;
   volume24hUsd: number | null;
   holderCount: number | null;
   buyCount24h: number | null;
@@ -147,6 +190,9 @@ export interface MarketView {
 }
 
 export interface PanelView {
+  /** `materialized_at` (V1 evidence): when the evidence snapshot was written. */
+  materializedAt: string | null;
+  snapshotId: string | null;
   status: string | null;
   evidenceStatus: string | null;
   score: number | null;
@@ -178,6 +224,19 @@ export interface OutcomeView {
   derived: [string, string][] | null;
 }
 
+export interface AdmissionMarketView {
+  fdvUsd: number | null;
+  fdvBasis: string | null;
+  marketCapUsd: number | null;
+  marketCapBasis: string | null;
+  liquidityUsd: number | null;
+  liquidityBasis: string | null;
+  poolAgeSeconds: number | null;
+  poolAddress: string | null;
+  poolCreatedAt: string | null;
+  sourceObservedAt: string | null;
+}
+
 export interface TokenView {
   /** Identifier used in `/tokens/{id}` (the address). */
   id: string;
@@ -206,6 +265,8 @@ export interface TokenView {
   providers: string[] | null;
   componentStatuses: Record<string, string> | null;
   market: MarketView;
+  /** V1: market facts frozen at admission (MC, FDV, liquidity, pool age with their bases). Null when absent. */
+  admissionMarket: AdmissionMarketView | null;
   insights: [string, string][] | null;
   gmgnEnriched: boolean | null;
   fixtureSynthetic: boolean;

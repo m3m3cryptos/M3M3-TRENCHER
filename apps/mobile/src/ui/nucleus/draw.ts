@@ -4,7 +4,6 @@ import type { Rgb } from './colors';
 import {
   bezier,
   cometAngle,
-  LINKS,
   noise,
   ORBITS,
   orbitPoint,
@@ -14,6 +13,7 @@ import {
   smooth,
   STARS,
   TAU,
+  type Link,
   type Orbit,
   type OrbitShape,
   type Tint,
@@ -50,8 +50,10 @@ export interface PaintNode {
 
 export interface PaintModel {
   palette: PaintPalette;
-  /** Same order as SIGNAL_KEYS. */
+  /** One per drawn signal, in ring order. */
   nodes: readonly PaintNode[];
+  /** Beams of those nodes (`buildLinks(keys)`), same order and length as `nodes`. */
+  links: readonly Link[];
   accent: Rgb;
   /** The ripple of a token switch only plays while animating. */
   animating: boolean;
@@ -164,7 +166,7 @@ function stars(canvas: SkCanvas, paint: SkPaint, palette: PaintPalette, t: numbe
 
 function beam(canvas: SkCanvas, paint: SkPaint, model: PaintModel, index: number, t: number): void {
   'worklet';
-  const link = LINKS[index] as (typeof LINKS)[number];
+  const link = model.links[index] as Link;
   const node = model.nodes[index] as PaintNode;
   const tone = node.tone;
   const rgb = toneRgb(model.palette, tone);
@@ -305,7 +307,7 @@ export function paintDynamic(canvas: SkCanvas, model: PaintModel, t: number, swi
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
   stars(canvas, paint, model.palette, t);
-  for (let i = 0; i < LINKS.length; i++) beam(canvas, paint, model, i, t);
+  for (let i = 0; i < model.links.length; i++) beam(canvas, paint, model, i, t);
   for (let i = 0; i < ORBITS.length; i++) orbitLayer(canvas, paint, model.palette, ORBITS[i] as Orbit, t);
   nucleus(canvas, paint, model, t, switchedAt);
 }

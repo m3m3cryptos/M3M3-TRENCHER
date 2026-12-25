@@ -53,7 +53,9 @@ class PathSanitizer:
                     roots.add(text.replace("\\", "/"))
         ordered = sorted(roots, key=len, reverse=True)
         self._roots = (
-            re.compile("|".join(re.escape(r) + r"(?:[\\/][^\s\"'<>|]*)?" for r in ordered))
+            # Like a drive path: a known root redacts up to the next quote or line end, spaces included,
+            # so "<root>\\Private Build\\x.apk" never leaves "Build\\x.apk" behind.
+            re.compile("|".join(re.escape(r) + r"(?:[\\/][^\"'<>|\n]*)?" for r in ordered))
             if ordered else None
         )
 

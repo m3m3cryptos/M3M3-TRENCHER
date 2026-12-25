@@ -1,0 +1,1 @@
+{"chain_scope": ["solana"], "close_replay": {"chains": [{"chain": "solana", "status": "MATCH"}], "reason": null, "status": "ERROR"}, "run_id": "calibration-24h-synthetic", "schema_version": "m3m3-dashboard-read-model/v1", "status": "AVAILABLE"}

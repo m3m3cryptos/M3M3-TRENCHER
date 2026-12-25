@@ -3,23 +3,25 @@ import { Orbit, Pause, Play } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import { componentFreshness } from '../../data/components';
 import { formatDateTime, formatRatioPct, MISSING } from '../../data/format';
 import { describeStatus } from '../../data/status';
 import { es } from '../../i18n/es';
 import { useAppState } from '../../state/dataHooks';
 import { usePreferences } from '../../state/PreferencesProvider';
 import { useReducedMotion, useTheme } from '../../theme/ThemeProvider';
-import { componentTokenName, fontFamily, layout, type ColorTokens } from '../../theme/tokens';
+import { componentColorName, fontFamily, layout, type ColorTokens } from '../../theme/tokens';
 import { avatarTone, coreLabel } from '../avatar';
 import { AppText, Button, Chip } from '../components';
 import { TokenAvatar } from '../TokenAvatar';
 import { blockReason, shouldAnimate } from './animation';
 import { hexToRgb, mixRgb, type Rgb } from './colors';
 import type { PaintModel, PaintPalette } from './draw';
-import { SIGNAL_ICONS } from './icons';
+import { iconOfSignal } from './icons';
+import { buildLinks } from './geometry';
 import { CANVAS, fieldHeight, fieldWidthFor, NODE, nodeRects } from './layout';
 import { NucleusCanvas } from './NucleusCanvas';
-import { defaultSelection, SIGNAL_KEYS, statusText, type BeamTone, type SignalData, type SignalKey } from './signals';
+import { absentCoreSignals, defaultSelection, labelOfSignal, splitRing, statusText, type BeamTone, type SignalData, type SignalKey } from './signals';
 import { useOnScreen } from './viewport';
 
 export interface NucleusIdentity {
@@ -29,6 +31,12 @@ export interface NucleusIdentity {
   chain: string | null;
   network: string | null;
   logoUrl: string | null;
+}
+
+/** A component's freshness: "not reported" for MISSING / none, a time for a timestamp, the state word otherwise. */
+function freshnessText(value: string | null): string {
+  const f = componentFreshness(value);
+  return f.kind === 'unreported' ? es.nucleus.freshnessUnreported : f.kind === 'time' ? formatDateTime(f.at) : f.state;
 }
 
 function rgbOf(colors: ColorTokens, name: keyof ColorTokens): Rgb {
@@ -70,10 +78,9 @@ function NodeButton({
   onSelect: (key: SignalKey) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const Icon = SIGNAL_ICONS[signal.key];
   const info = describeStatus(signal.status);
   const color = toneColor(colors, signal.tone);
-  const identity = colors[componentTokenName[signal.key]];
+  const identity = colors[componentColorName(signal.key)];
   const status = statusText(signal.status);
   return (
     <Pressable
@@ -97,7 +104,7 @@ function NodeButton({
           justifyContent: 'center',
         }}
       >
-        <Icon size={16} color={identity} strokeWidth={1.8} />
+        {React.createElement(iconOfSignal(signal.key), { size: 16, color: identity, strokeWidth: 1.8 })}
         <View
           style={{
             position: 'absolute',
@@ -134,7 +141,7 @@ function SignalCard({ signal }: { signal: SignalData }): React.JSX.Element {
   const { colors } = useTheme();
   const info = describeStatus(signal.status);
   const color = toneColor(colors, signal.tone);
-  const accent = colors[componentTokenName[signal.key]];
+  const accent = colors[componentColorName(signal.key)];
   const detail = signal.detail;
   const status = statusText(signal.status);
   return (
@@ -169,10 +176,10 @@ function SignalCard({ signal }: { signal: SignalData }): React.JSX.Element {
         ) : (
           <>
             <AppText variant="small" tone="muted">
-              {es.nucleus.coverage}: {formatRatioPct(detail.coverage)} · {es.nucleus.freshness}: {detail.freshness === null ? MISSING : formatDateTime(detail.freshness)}
+              {es.nucleus.coverage}: {formatRatioPct(detail.coverage)} · {es.nucleus.freshness}: {freshnessText(detail.freshness)}
             </AppText>
             <AppText variant="small" tone="muted">
-              {es.nucleus.provider}: {detail.provider ?? MISSING}
+              {es.nucleus.provider}: {detail.provider ?? es.nucleus.noSource}
             </AppText>
             <AppText variant="small" tone="muted">
               {es.nucleus.reasons}: {detail.reasons && detail.reasons.length > 0 ? detail.reasons.slice(0, 4).join(' · ') + (detail.reasons.length > 4 ? ` · +${detail.reasons.length - 4}` : '') : es.nucleus.noReasons}
@@ -246,8 +253,12 @@ export function NucleusPanel({
 
   const [measured, setMeasured] = useState<number | null>(null);
   const width = measured ?? fieldWidthFor(window.width);
-  const height = fieldHeight(width, fontScale);
-  const rects = useMemo(() => nodeRects(width, fontScale), [width, fontScale]);
+  const { ring, overflow } = useMemo(() => splitRing(signals), [signals]);
+  const ringKeys = useMemo(() => ring.map((s) => s.key), [ring]);
+  const absent = useMemo(() => absentCoreSignals(signals), [signals]);
+  const height = fieldHeight(width, fontScale, ringKeys);
+  const rects = useMemo(() => nodeRects(width, fontScale, ringKeys), [width, fontScale, ringKeys]);
+  const links = useMemo(() => buildLinks(ringKeys), [ringKeys]);
 
   const [picked, setPicked] = useState<{ id: string; key: SignalKey } | null>(null);
   const selected: SignalKey = picked !== null && picked.id === identity.id ? picked.key : defaultSelection(signals);
@@ -258,8 +269,8 @@ export function NucleusPanel({
   const accentTone = avatarTone(identity.symbol, identity.name);
   const accent = hexToRgb(colors[(ACCENT_TONES as readonly string[]).includes(accentTone) ? accentTone : 'cyan']);
   const model: PaintModel = useMemo(
-    () => ({ palette, accent, animating: running, nodes: SIGNAL_KEYS.map((key) => ({ tone: byKey.get(key)?.tone ?? 'dotted', selected: key === selected })) }),
-    [palette, accent, running, byKey, selected],
+    () => ({ palette, accent, animating: running, nodes: ringKeys.map((key) => ({ tone: byKey.get(key)?.tone ?? 'dotted', selected: key === selected })), links }),
+    [palette, accent, running, byKey, selected, ringKeys, links],
   );
 
   const title = coreLabel(identity.symbol, identity.name);
@@ -358,11 +369,27 @@ export function NucleusPanel({
             </>
           )}
         </View>
-        {SIGNAL_KEYS.map((key) => {
+        {ringKeys.map((key) => {
           const signal = byKey.get(key);
-          return signal ? <NodeButton key={key} signal={signal} rect={rects[key]} selected={key === selected} onSelect={(next) => setPicked({ id: identity.id, key: next })} /> : null;
+          const rect = rects[key];
+          return signal && rect ? <NodeButton key={key} signal={signal} rect={rect} selected={key === selected} onSelect={(next) => setPicked({ id: identity.id, key: next })} /> : null;
         })}
       </View>
+
+      {overflow.length > 0 || absent.length > 0 ? (
+        <View style={{ paddingHorizontal: 12, paddingTop: 8, gap: 4 }}>
+          {overflow.length > 0 ? (
+            <AppText variant="small" tone="muted">
+              {`${es.nucleus.moreSignals} ${overflow.map((s) => `${s.label} ${statusText(s.status)}`).join(' · ')}`}
+            </AppText>
+          ) : null}
+          {absent.length > 0 ? (
+            <AppText variant="small" tone="muted">
+              {`${es.nucleus.notSent} ${absent.map(labelOfSignal).join(', ')} (MISSING)`}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
 
       <View
         accessibilityLabel={es.nucleus.title}

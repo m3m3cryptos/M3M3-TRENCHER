@@ -1,5 +1,5 @@
 import { parseToken, parseTokens } from '../src/data/parsers';
-import { beamTone, defaultSelection, SIGNAL_KEYS, SIGNAL_LABELS, signalsFromDetail, signalsFromListToken, statusText, type SignalData } from '../src/ui/nucleus/signals';
+import { absentCoreSignals, beamTone, defaultSelection, SIGNAL_KEYS, SIGNAL_LABELS, signalsFromDetail, signalsFromListToken, statusText, type SignalData } from '../src/ui/nucleus/signals';
 import { apiFixture, rootFixture } from './fixturesLoader';
 
 describe('beam tone (state -> visual tone)', () => {
@@ -45,10 +45,11 @@ describe('signals', () => {
     expect(by.security!.detail).toMatchObject({ provider: 'gmgn+solana_rpc' });
   });
 
-  it('a component the payload does not carry is a MISSING (dotted) signal', () => {
+  it('a component the payload does not carry is not invented as a node: it is reported as absent', () => {
     const signals = signalsFromDetail(parseToken(rootFixture.token_details[0]));
-    expect(signals.find((s) => s.key === 'wallet')).toMatchObject({ status: null, tone: 'dotted' });
-    expect(statusText(signals.find((s) => s.key === 'wallet')!.status)).toBe('MISSING');
+    expect(signals.find((s) => s.key === 'wallet')).toBeUndefined();
+    expect(absentCoreSignals(signals)).toContain('wallet');
+    expect(signals.find((s) => s.key === 'market')).toBeDefined();
   });
 
   it('builds signals from a tokens-list row without detail', () => {
@@ -58,7 +59,8 @@ describe('signals', () => {
     expect(by.market).toMatchObject({ status: 'AVAILABLE', detail: null });
     expect(by.wallet).toMatchObject({ status: 'PARTIAL', tone: 'dashed', detail: null });
     expect(by.holder).toMatchObject({ status: 'DEGRADED', tone: 'dashed' });
-    expect(by.security).toMatchObject({ status: null, tone: 'dotted' });
+    expect(by.security).toBeUndefined(); // the row carries no security status: not drawn, listed as absent
+    expect(absentCoreSignals(signals)).toEqual(['activity', 'developer', 'lineage', 'migration', 'security']);
   });
 
   it('a list row without any market value has a MISSING market signal', () => {

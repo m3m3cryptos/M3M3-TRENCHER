@@ -61,7 +61,7 @@ describe('nucleus and logos (static guards)', () => {
       for (const fn of exported) {
         const body = text.slice(text.indexOf(`export function ${fn}(`)).split(/\n}\n/)[0] ?? '';
         // buildLink is evaluated once at module load on the JS thread; it is not called while drawing.
-        if (fn === 'buildLink') continue;
+        if (fn === 'buildLink' || fn === 'buildLinks') continue;
         expect({ name, fn, worklet: body.includes("'worklet'") }).toEqual({ name, fn, worklet: true });
       }
     }

@@ -15,6 +15,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { layout } from '../../src/theme/tokens';
 import { ScreenHeader } from '../../src/ui/BrandHeader';
 import { AppText, Chip, Panel, Screen } from '../../src/ui/components';
+import { CertificationPanel } from '../../src/ui/Certification';
 import { NucleusPanel } from '../../src/ui/nucleus/NucleusPanel';
 import { signalsFromListToken } from '../../src/ui/nucleus/signals';
 import { ViewportScrollView } from '../../src/ui/nucleus/viewport';
@@ -262,6 +263,14 @@ export default function HomeScreen(): React.JSX.Element {
                 {(data) => <PulsePanel status={data} runState={snapshot.runState} />}
               </EndpointBody>
             </Panel>
+            {status.data?.isV1 ? (
+              <Panel title={es.admission.certification} accent="amber">
+                <ChipRow>
+                  <Chip label={es.admission.scope} tone="cyan" />
+                </ChipRow>
+                <CertificationPanel status={status.data} />
+              </Panel>
+            ) : null}
             <Panel title={es.home.readiness} accent="amber">
               <EndpointBody data={readiness.data} error={readiness.error} onRetry={() => void readiness.refresh()}>
                 {(data) => <ReadinessPanel readiness={data} />}

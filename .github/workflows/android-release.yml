@@ -8,6 +8,12 @@ on:
   push:
     tags: ['android-v*']
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'phone: arm64-v8a. emulator: x86_64, opened on a real emulator. A tag always builds both.'
+        type: choice
+        options: [phone, emulator, both]
+        default: phone
 
 permissions:
   contents: read
@@ -21,12 +27,19 @@ env:
 
 jobs:
   build:
-    name: Build APK
+    name: Build APK (${{ matrix.variant }})
     # Never on forks (secrets are not exposed to them anyway; this is belt and braces).
     if: ${{ github.event.repository.fork == false }}
     environment: ${{ github.event_name == 'push' && 'android-release' || 'android-manual' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON((github.event_name == 'push' || inputs.target == 'both') && '["phone", "emulator"]' || format('["{0}"]', inputs.target)) }}
+    env:
+      # One ABI per APK (RELEASE.md). plugins/withArm64Only.js reads it during prebuild.
+      M3M3_ABIS: ${{ matrix.variant == 'emulator' && 'x86_64' || 'arm64-v8a' }}
     defaults:
       run:
         shell: bash
@@ -168,9 +181,9 @@ jobs:
           grep -q "versionName \"${M3M3_VERSION_NAME}\"" android/app/build.gradle
           grep -q "versionCode ${M3M3_VERSION_CODE}" android/app/build.gradle
           grep -q 'M3M3_RELEASE_SIGNING' android/app/build.gradle
-          # arm64-only (plugins/withArm64Only.js): both the property and the abiFilter must be in the generated project.
-          grep -q '^reactNativeArchitectures=arm64-v8a$' android/gradle.properties
-          grep -q "abiFilters 'arm64-v8a'" android/app/build.gradle
+          # Single ABI (plugins/withArm64Only.js): both the property and the abiFilter must be in the generated project.
+          grep -qx "reactNativeArchitectures=${M3M3_ABIS}" android/gradle.properties
+          grep -q "abiFilters '${M3M3_ABIS}'$" android/app/build.gradle
 
       - name: Accept Android SDK licenses
         run: |
@@ -222,6 +235,7 @@ jobs:
         id: package
         env:
           SIGNED: ${{ steps.signing.outputs.enabled }}
+          VARIANT: ${{ matrix.variant }}
         run: |
           set -euo pipefail
           apk_src="android/app/build/outputs/apk/release/app-release.apk"
@@ -237,25 +251,24 @@ jobs:
 
           badging="$("$aapt2" dump badging "$apk_src")"
           echo "$badging" | grep -m1 '^package:'
-          echo "$badging" | grep -q "name='com.m3m3.trencher'"
+          # Tag builds are com.m3m3.trencher; manual X.Y.Z-dev.N builds are com.m3m3.trencher.dev (installs alongside).
+          case "$M3M3_VERSION_NAME" in *-dev.*) expected_package=com.m3m3.trencher.dev;; *) expected_package=com.m3m3.trencher;; esac
+          echo "$badging" | grep -q "name='${expected_package}'"
           echo "$badging" | grep -q "versionCode='${M3M3_VERSION_CODE}'"
           echo "$badging" | grep -q "versionName='${M3M3_VERSION_NAME}'"
 
-          # arm64-v8a only: the APK must carry lib/arm64-v8a/ and no other ABI.
+          # The APK must carry lib/<its ABI>/ and no other: lib/arm64-v8a/ for phones, lib/x86_64/ for emulators.
           abis="$(unzip -Z1 "$apk_src" | grep -E '^lib/[^/]+/.' | cut -d/ -f2 | sort -u || true)"
           echo "Native ABIs in the APK: $(echo "$abis" | tr '\n' ' ')"
-          if ! echo "$abis" | grep -qx 'arm64-v8a'; then
-            echo "::error::The APK has no lib/arm64-v8a/ entries."
-            exit 1
-          fi
-          other="$(echo "$abis" | grep -vx 'arm64-v8a' || true)"
-          if [ -n "$other" ]; then
-            echo "::error::The APK must be arm64-v8a only, but it also contains: $(echo "$other" | tr '\n' ' ')"
+          if [ "$abis" != "$M3M3_ABIS" ]; then
+            echo "::error::The $VARIANT APK must contain only $M3M3_ABIS, but it has: $(echo "$abis" | tr '\n' ' ')"
             exit 1
           fi
 
-          suffix=""
-          if [ "$SIGNED" != "true" ]; then suffix="-UNSIGNED-debugkey"; fi
+          # The server's publish-apk and the in-app updater only know the phone name.
+          suffix=""; device="64-bit ARM phones"
+          if [ "$VARIANT" = "emulator" ]; then suffix="-emulator"; device="emulators on x86_64 PCs, not phones"; fi
+          if [ "$SIGNED" != "true" ]; then suffix="${suffix}-UNSIGNED-debugkey"; fi
           name="m3m3-android-${M3M3_VERSION_NAME}${suffix}.apk"
           out="$GITHUB_WORKSPACE/dist"
           mkdir -p "$out"
@@ -268,32 +281,64 @@ jobs:
           echo "Signing cert SHA-256: $cert_sha256"
 
           {
-            echo "## M3M3 Android ${M3M3_VERSION_NAME}"
+            echo "## M3M3 Android ${M3M3_VERSION_NAME} (${VARIANT})"
             echo
             echo "- Version name: \`${M3M3_VERSION_NAME}\`"
             echo "- Version code: \`${M3M3_VERSION_CODE}\`"
-            echo "- Native ABI: \`arm64-v8a\` only (64-bit ARM phones)"
+            echo "- Native ABI: \`${M3M3_ABIS}\` only (${device})"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Signing certificate SHA-256: \`${cert_sha256}\`"
             echo "- APK SHA-256: \`${apk_sha256}\`"
             echo
             echo "Shadow-only, read-only client. Verify with \`Get-FileHash .\\${name} -Algorithm SHA256\` and compare with the value above."
-          } > "$out/release-notes.md"
-          cat "$out/release-notes.md"
+            echo
+          } > "$out/release-notes-${VARIANT}.md"
+          cat "$out/release-notes-${VARIANT}.md"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: m3m3-android-${{ env.M3M3_VERSION_NAME }}
+          name: m3m3-android-${{ env.M3M3_VERSION_NAME }}-${{ matrix.variant }}
           path: |
             dist/*.apk
             dist/*.sha256
-            dist/release-notes.md
+            dist/release-notes-*.md
           if-no-files-found: error
+          retention-days: 14
+
+  emulator:
+    name: Open the app on an emulator
+    needs: build
+    if: ${{ github.event_name == 'push' || inputs.target != 'phone' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: m3m3-android-*-emulator
+          path: apk
+          merge-multiple: true
+      - name: Allow KVM
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Install and open
+        run: |
+          set -euo pipefail
+          bash apps/mobile/scripts/emulator-smoke.sh apk/*.apk smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke
+          path: smoke
           retention-days: 14
 
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, emulator]
     if: ${{ github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'android-v') && github.event.repository.fork == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -303,6 +348,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: m3m3-android-*
           merge-multiple: true
       - name: Check files
         run: |
@@ -312,6 +358,8 @@ jobs:
             echo "::error::Refusing to publish an unsigned artifact"
             exit 1
           fi
+          test "$(ls dist/*.apk | wc -l)" -eq 2
+          cat dist/release-notes-phone.md dist/release-notes-emulator.md > dist/release-notes.md
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.ref_name }}

@@ -167,10 +167,48 @@ nothing is requested from those hosts. Images use `expo-image` (memory and disk 
 (the text labels stay). Icons are Lucide (ISC), see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 **arm64-only APK:** `plugins/withArm64Only.js` sets `reactNativeArchitectures=arm64-v8a` and an app `abiFilters 'arm64-v8a'`; the release workflow checks the finished APK.
-See [`RELEASE.md`](RELEASE.md).
+It also builds a separate x86_64 APK for emulators. See [`RELEASE.md`](RELEASE.md).
 
 New dependencies: `@shopify/react-native-skia` 2.14.0, `react-native-reanimated` 4.7.1 and `react-native-worklets` 0.13.0 (both were already in `node_modules` as
 transitive packages and are now direct), `react-native-svg` 15.16.0, `expo-image` ~58.0.18, `lucide-react-native` 1.72.0 (all from the SDK 58 bundled versions except Lucide, which Expo does not pin), and `expo` ~58.0.25 (patch bump required by `expo-doctor`).
+
+## What v0.3.0 adds (V1 campaigns, read-only)
+
+- **Admisión** tab: Solana scope chip; close evidence shown literally and kept apart: the close certification
+  ("Certificación de cierre", the server's B07 `certification_verdict` PENDING / PASS / FAIL; "no disponible" when the
+  campaign has none; "inconsistente" when the two copies in one status payload differ; never derived from CLOSED,
+  COMPLETE or MATCH), lifecycle and finalization, the close replay (global and per chain), the offline replay ("no
+  disponible" until one is linked), ledger and reason codes; readiness stays on its own screen. The frozen admission
+  profile (id, digest, digest verification, filters); the funnel with filter reasons from the candidate register
+  (discarded tokens are shown aggregated by reason in 0.3.0, not one by one); the paged list of admitted tokens with
+  market cap and FDV as separate labelled values, liquidity, pool age and bases; cycle profile.
+- Coverage rows that fail the server's consistency checks (or whose covered + unknown misses the denominator) are
+  never shown as results: a warning, the reasons, and the published values under a closed "Diagnóstico" section
+  without percentages. The app never computes a percentage the server did not publish.
+- **Precios y resultados** screen (from Admisión): the three coverage metrics (known outcome, price, economic) side by
+  side over their shared `matured` denominator, never merged, plus the outcome reference (eligible, evaluable,
+  missing causes). Outcome labels are labels, not decision accuracy and not a return measure.
+- Token detail: V1 provenance per component (source, fetched, available, materialized, snapshot, MISSING with cause)
+  and the market state at admission.
+- The decision nucleus is server-driven: it draws the components the payload sends (8, 9, fewer, unknown ones),
+  lists missing core ones as text and moves anything past 10 into a text list.
+- Offline start: with a stored session the app stays signed in and shows OFFLINE (instance unverified, no requests
+  until the server answers). Only a refused refresh token (`INVALID_REFRESH_TOKEN`) ends the session.
+- Legacy runs keep working; V1 screens say the run has no V1 provenance (V1 routes answer 404 `V1_ONLY`).
+- **Wallet** tab: the owner's wallets bound to the GMGN API key, read-only, from the last collector snapshot
+  (total value, curve across snapshots, period PnL, SOL cash, positions, activity, stats; no deposit, swap or
+  order action). Public addresses can be added or removed from the tab (the only non-auth POST the app makes;
+  never a key). See `docs/architecture/WALLET_VIEW_V1.md`.
+
+### V1 fixtures
+
+`__tests__/fixtures/v1/<case>/<route>.json` and `__tests__/fixtures/legacy/fixture-v1/` are the real responses of the
+mobile API over synthetic campaigns (every `_meta.json` carries `synthetic: true` and lists hand-crafted parts).
+Regenerate with (from the repository root, Python 3.12 venv with `pip install -e ".[test]"`):
+
+```
+python scripts/mobile/generate_v1_fixtures.py
+```
 
 ## Run locally
 
@@ -188,6 +226,9 @@ connections to a LAN/VPN address may fail there. Use a **development build** ins
 
 ```bash
 # Local only. Generates android/ (git-ignored). Needs the Android SDK + JDK; not part of A3's CI.
+# Without M3M3_VERSION_NAME this is a dev build: 0.0.0-dev, package com.m3m3.trencher.dev, name "M3M3 DEV",
+# so it installs next to the release app; dev builds never check for release updates (a release APK cannot
+# replace them, so a mandatory offer would block the app).
 M3M3_GIT_COMMIT=$(git rev-parse --short HEAD) npx expo prebuild --platform android
 cd android && ./gradlew assembleDebug
 ```

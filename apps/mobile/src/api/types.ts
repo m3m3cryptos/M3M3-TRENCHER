@@ -28,6 +28,8 @@ export const ROUTES = {
   login: '/api/v1/auth/login',
   refresh: '/api/v1/auth/refresh',
   logout: '/api/v1/auth/logout',
+  /** The only non-auth write: add/remove a public Solana address shown in the Wallet tab (never keys or funds). */
+  walletWatchlist: '/api/v1/wallet/watchlist',
 } as const;
 
 /** Authenticated, read-only data routes (GET). All but `runs` take `run_id`; `activity` and `tokens` take `limit`. */
@@ -38,6 +40,15 @@ export const DATA_ROUTES = {
   providers: '/api/v1/providers',
   activity: '/api/v1/activity',
   tokens: '/api/v1/tokens',
+  // V1 provenance campaigns only (404 V1_ONLY for other runs). Solana scope; all GET.
+  admissions: '/api/v1/admissions',
+  candidateRegister: '/api/v1/candidate-register',
+  outcomeReference: '/api/v1/outcome-reference',
+  cycleProfile: '/api/v1/cycle-profile',
+  admissionProfile: '/api/v1/admission-profile',
+  referenceCoverage: '/api/v1/reference-coverage',
+  replayEvidence: '/api/v1/replay-evidence',
+  wallet: '/api/v1/wallet',
 } as const;
 
 export function tokenRoute(tokenId: string): string {
@@ -48,10 +59,19 @@ export function tokenRoute(tokenId: string): string {
 export const LIMITS = {
   activity: { default: 200, max: 500 },
   tokens: { default: 50, max: 200 },
+  admissions: { default: 20, max: 100 },
 } as const;
 
-/** The only paths that may be the target of a POST. */
+/** Largest `offset` the server accepts for `admissions`. */
+export const MAX_ADMISSION_OFFSET = 10_000;
+
+/** `state` values of `admissions` (`curve` is the server's alias of `launch_curve`). */
+export const ADMISSION_STATES = ['launch_curve', 'dex', 'unknown'] as const;
+export type AdmissionState = (typeof ADMISSION_STATES)[number];
+
+/** The only paths that may be the target of a POST: the three auth calls and the Wallet watchlist. */
 export const AUTH_POST_PATHS: readonly string[] = [ROUTES.login, ROUTES.refresh, ROUTES.logout];
+export const POST_PATHS: readonly string[] = [...AUTH_POST_PATHS, ROUTES.walletWatchlist];
 
 export function isCapabilities(value: unknown): value is Capabilities {
   if (typeof value !== 'object' || value === null) return false;

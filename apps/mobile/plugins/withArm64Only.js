@@ -6,8 +6,8 @@
 //      Expo modules compile their native code for that ABI only; the Gradle `-PreactNativeArchitectures=...` flag still overrides it);
 //   2) app/build.gradle: defaultConfig { ndk { abiFilters 'arm64-v8a' } }  (also drops the prebuilt .so files of other ABIs that
 //      third-party AARs ship, e.g. Fresco, so the APK holds lib/arm64-v8a only).
-// For an emulator build set M3M3_ABIS (comma separated, e.g. "arm64-v8a,x86_64") when running `expo prebuild`.
-// The release workflow checks the finished APK and fails if any other ABI is present (see RELEASE.md).
+// For an emulator build set M3M3_ABIS (e.g. "x86_64", or several separated by commas) when running `expo prebuild`.
+// The release workflow builds the emulator APK that way, and fails if either APK holds any other ABI (see RELEASE.md).
 const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
 const MARKER = 'M3M3_ARM64_ONLY';

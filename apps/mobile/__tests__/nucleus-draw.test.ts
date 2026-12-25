@@ -64,7 +64,7 @@ function fakeCanvas(): SkCanvas {
 }
 
 function model(tone: BeamTone, selected = 0, animating = true): PaintModel {
-  return { palette, accent: palette.cyan, animating, nodes: SIGNAL_KEYS.map((_, i) => ({ tone, selected: i === selected })) };
+  return { palette, accent: palette.cyan, animating, nodes: SIGNAL_KEYS.map((_, i) => ({ tone, selected: i === selected })), links: LINKS };
 }
 
 function run(fn: () => void): typeof mockLog {
@@ -96,7 +96,7 @@ describe('nucleus geometry', () => {
 
   it('beams run from the node edge (15 units from the node point) to the sphere rim (48 units from the centre)', () => {
     for (const link of LINKS) {
-      const node = NODE_POINTS[link.key];
+      const node = NODE_POINTS[link.key as keyof typeof NODE_POINTS];
       expect(Math.hypot(link.p0.x - node.x, link.p0.y - node.y)).toBeCloseTo(15, 6);
       expect(Math.hypot(link.p3.x - CANVAS.cx, link.p3.y - CANVAS.cy)).toBeCloseTo(48, 6);
       expect(bezier(link, 0)).toEqual(link.p0);

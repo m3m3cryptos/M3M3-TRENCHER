@@ -1,6 +1,7 @@
 import type { ComponentName } from '../theme/tokens';
-import { formatNumber, formatScalar, formatUsd } from './format';
+import { asEpoch, formatNumber, formatScalar, formatUsd } from './format';
 import type { PanelView, TokenDetailView } from './model';
+import { labelOfSignal } from '../ui/nucleus/signals';
 
 /** Card order of the web's orbital graph (PIPELINE in app.js), rendered as a single-column list. */
 export const COMPONENT_ORDER: readonly ComponentName[] = [
@@ -34,7 +35,8 @@ export const COMPONENT_LABELS: Record<ComponentName, string> = {
 };
 
 export interface ComponentCard {
-  key: ComponentName;
+  /** A known component name, or the name an unknown component came with. */
+  key: string;
   label: string;
   /** Raw status text; `null` means the payload carries nothing for this component (MISSING). */
   status: string | null;
@@ -44,6 +46,18 @@ export interface ComponentCard {
   quality: number | null;
   reasons: string[] | null;
   observedAt: string | null;
+}
+
+/**
+ * A component's `freshness` as sent: a timestamp (older payloads), a state word (V1, e.g. FRESH / STALE), or nothing.
+ * The read model sends the literal MISSING when the component carries no freshness: that is "not reported", not
+ * evidence that the component is absent, stale or excluded by policy.
+ */
+export type ComponentFreshness = { kind: 'unreported' } | { kind: 'time'; at: string } | { kind: 'state'; state: string };
+
+export function componentFreshness(value: string | null | undefined): ComponentFreshness {
+  if (value === null || value === undefined || value.trim() === '' || value.trim().toUpperCase() === 'MISSING') return { kind: 'unreported' };
+  return asEpoch(value) !== null ? { kind: 'time', at: value } : { kind: 'state', state: value };
 }
 
 function firstFeature(panel: PanelView): string | null {
@@ -58,16 +72,17 @@ function panelValue(panel: PanelView): string | null {
   return firstFeature(panel);
 }
 
-function fromPanel(key: ComponentName, panel: PanelView): ComponentCard {
+function fromPanel(key: string, panel: PanelView, label?: string): ComponentCard {
   return {
     key,
-    label: COMPONENT_LABELS[key],
+    label: label ?? (COMPONENT_LABELS as Record<string, string>)[key] ?? key,
     status: panel.status ?? panel.evidenceStatus,
     value: panelValue(panel),
     provider: panel.provider ?? panel.source,
     quality: panel.quality,
     reasons: panel.reasons,
-    observedAt: panel.observedAt ?? panel.freshness,
+    // `freshness` is a state word in V1 payloads; only a real timestamp can stand in for the observation time.
+    observedAt: panel.observedAt ?? (componentFreshness(panel.freshness).kind === 'time' ? panel.freshness : null),
   };
 }
 
@@ -77,7 +92,7 @@ function fromPanel(key: ComponentName, panel: PanelView): ComponentCard {
  * `component_panels`, then `evidence`). A component the payload does not carry is a MISSING card.
  */
 export function buildComponentCards(detail: TokenDetailView): ComponentCard[] {
-  return COMPONENT_ORDER.map((key): ComponentCard => {
+  const known: ComponentCard[] = COMPONENT_ORDER.map((key): ComponentCard => {
     const panel = detail.panels[key] ?? detail.evidence[key];
     const market = detail.market;
     switch (key) {
@@ -175,6 +190,13 @@ export function buildComponentCards(detail: TokenDetailView): ComponentCard[] {
         };
     }
   });
+  // Components the app has never heard of are listed after the known ones, never dropped.
+  const knownKeys = new Set<string>(COMPONENT_ORDER);
+  const extra = [...new Set([...Object.keys(detail.panels), ...Object.keys(detail.evidence)])].filter((key) => !knownKeys.has(key));
+  return [
+    ...known,
+    ...extra.map((key) => fromPanel(key, (detail.panels[key] ?? detail.evidence[key]) as PanelView, labelOfSignal(key))),
+  ];
 }
 
 export function cardValueText(card: ComponentCard): string {

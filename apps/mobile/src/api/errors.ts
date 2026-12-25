@@ -10,10 +10,19 @@ export const SERVER_ERROR_CODES = [
   'INVALID_RUN_ID',
   'RUN_NOT_FOUND',
   'INVALID_LIMIT',
+  'INVALID_OFFSET',
+  'INVALID_STATE',
+  'V1_ONLY', // the route exists but the selected run is not a V1 provenance campaign
   'TOKEN_NOT_FOUND',
   'NOT_FOUND',
   'METHOD_NOT_ALLOWED',
   'INTERNAL_ERROR',
+  // Wallet watchlist (POST /api/v1/wallet/watchlist)
+  'INVALID_ADDRESS',
+  'INVALID_ACTION',
+  'WATCHLIST_FULL',
+  'WATCHLIST_BUSY',
+  'WATCHLIST_UNREADABLE',
 ] as const;
 
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];

@@ -6,6 +6,7 @@ import type { SessionStorage } from '../storage/secureStorage';
 import {
   INITIAL_STATE,
   isSignedIn,
+  isUnverified,
   reduce,
   type ConnectionEvent,
   type ConnectionState,
@@ -99,7 +100,15 @@ export class ConnectionController {
   async init(): Promise<void> {
     if (this.ready) return;
     const profile = await this.storage.loadProfile();
-    this.dispatch({ type: 'START', profile });
+    let restoring = false;
+    if (profile !== null) {
+      try {
+        restoring = (await this.storage.refreshTokens.get()) !== null;
+      } catch {
+        restoring = false; // unreadable secure storage: no session to protect
+      }
+    }
+    this.dispatch({ type: 'START', profile, restoring });
     this.ready = true;
     this.notify();
     if (this.state.status === 'VERIFYING_INSTANCE') {
@@ -159,8 +168,11 @@ export class ConnectionController {
       try {
         await this.storage.saveProfile(profile);
       } catch {
-        await client.logout().catch(() => undefined);
-        throw new ApiError('STORAGE_ERROR');
+        // A restored session already has its profile stored; only a fresh login depends on this write.
+        if (credentials) {
+          await client.logout().catch(() => undefined);
+          throw new ApiError('STORAGE_ERROR');
+        }
       }
       this.dispatch({ type: 'AUTH_OK', at: this.now() });
     } catch (error) {
@@ -193,9 +205,22 @@ export class ConnectionController {
 
   /** Authenticated read. The only entry point screens use; feeds the outcome back into the state machine. */
   async request<T = unknown>(path: string, options: GetOptions = {}): Promise<T> {
-    if (!this.client || !isSignedIn(this.state)) throw new ApiError('BLOCKED');
+    if (!this.client || !isSignedIn(this.state) || isUnverified(this.state)) throw new ApiError('BLOCKED');
     try {
       const result = await this.client.get<T>(path, options);
+      this.dispatch({ type: 'REQUEST_OK', at: this.now() });
+      return result;
+    } catch (error) {
+      this.dispatch({ type: 'REQUEST_FAILED', error: toFailure(error) });
+      throw error;
+    }
+  }
+
+  /** Add or remove a public address in the Wallet watchlist; failures feed the state machine like `request()`. */
+  async changeWalletWatchlist(action: 'add' | 'remove', address: string): Promise<unknown> {
+    if (!this.client || !isSignedIn(this.state) || isUnverified(this.state)) throw new ApiError('BLOCKED');
+    try {
+      const result = await this.client.changeWalletWatchlist(action, address);
       this.dispatch({ type: 'REQUEST_OK', at: this.now() });
       return result;
     } catch (error) {
@@ -210,7 +235,7 @@ export class ConnectionController {
    * state machine exactly like `request()` does.
    */
   async authorizeDownload(path: string, staleToken: string | null = null): Promise<{ url: string; token: string }> {
-    if (!this.client || !isSignedIn(this.state)) throw new ApiError('BLOCKED');
+    if (!this.client || !isSignedIn(this.state) || isUnverified(this.state)) throw new ApiError('BLOCKED');
     if (!isApkDownloadPath(path)) throw new ApiError('FORBIDDEN_REQUEST');
     try {
       const token = await this.client.accessTokenForDownload(staleToken);

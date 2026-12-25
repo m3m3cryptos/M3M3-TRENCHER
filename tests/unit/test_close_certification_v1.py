@@ -422,6 +422,66 @@ def test_reserve_prices_entire_cleanup_inventory_and_future_replay(tmp_path):
         cert.estimated_reserve(estimate)
 
 
+@pytest.fixture
+def vanishing(tmp_path, monkeypatch):
+    """Delete one listed file just before or just after the walk stats it."""
+    paths = campaign.CampaignPathsV1.create("test", tmp_path)
+
+    def arm(name, *, after_lstat, folder="process"):
+        kept, target = paths.root / "process/kept.json", paths.root / folder / name
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(bytes(7))
+        target.write_bytes(bytes(1000))
+        lstat = Path.lstat
+
+        def race(path):
+            if path != target:
+                return lstat(path)
+            info = lstat(path) if after_lstat else None
+            target.unlink(missing_ok=True)
+            return info or lstat(path)
+
+        monkeypatch.setattr(Path, "lstat", race)
+        return paths
+
+    return arm
+
+
+@pytest.mark.parametrize("after_lstat", [False, True])
+@pytest.mark.parametrize("folder,name", [("", "outcome-reference.sqlite3-journal"),
+                                         ("process", "gecko-budget.sqlite3-journal")])
+def test_cleanup_estimate_survives_a_live_reference_commit(vanishing, folder, name, after_lstat):
+    paths = vanishing(name, folder=folder, after_lstat=after_lstat)
+    assert campaign._cleanup_estimate(paths, 1)["manifest_bytes"] == 7
+
+
+def test_cleanup_estimate_does_not_hide_an_unreadable_journal():
+    journal = Path("outcome-reference.sqlite3-journal")
+    with pytest.raises(PermissionError):
+        cert.manifest._live_stat(journal, Mock(side_effect=PermissionError))
+
+
+@pytest.mark.parametrize("after_lstat", [False, True])
+@pytest.mark.parametrize("name", ["gecko-budget.sqlite3", "gecko-budget.sqlite3-wal", "report.json", "other-journal"])
+def test_cleanup_estimate_rejects_any_other_missing_file(vanishing, name, after_lstat):
+    paths = vanishing(name, after_lstat=after_lstat)
+    with pytest.raises(FileNotFoundError):
+        cert.manifest.evidence_bytes(paths)
+
+
+@pytest.mark.parametrize("after_lstat", [False, True])
+def test_sealed_capture_stays_strict_about_missing_journals(vanishing, after_lstat):
+    paths = vanishing("gecko-budget.sqlite3-journal", after_lstat=after_lstat)
+    with pytest.raises(FileNotFoundError):
+        cert.manifest.capture(paths.root)
+
+
+def test_sealed_check_stays_strict_about_missing_journals(vanishing):
+    paths = vanishing("gecko-budget.sqlite3-journal", after_lstat=False)
+    with pytest.raises(FileNotFoundError):
+        cert.manifest.check(paths.root, {"any": {}}, full=False)
+
+
 def test_cleanup_reserve_is_rounded_up_with_safety_factor():
     assert cert.cleanup_reserve(1) == 251
     assert cert.cleanup_reserve(300.1) == 376

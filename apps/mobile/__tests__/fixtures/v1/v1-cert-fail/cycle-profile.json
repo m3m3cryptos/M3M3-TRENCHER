@@ -1,0 +1,1 @@
+{"checkpoint": {"kind": "checkpoint", "outcome": "ok", "seq": 8}, "cycle": {"kind": "cycle", "seq": 7, "stages": {"acquire": 0.5}}, "run_id": "calibration-24h-synthetic", "schema_version": "m3m3-dashboard-read-model/v1", "status": "AVAILABLE"}

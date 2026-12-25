@@ -236,6 +236,8 @@ Add `--run-id <run-id>` to select one run. Keep the dashboard on loopback. For p
 
 Use the [mobile setup guide](START.md) for account creation, USB forwarding and the native build. Check the API with `python -m m3m3.mobile_api.cli serve --help`. Routes, limits and security notes are in the [API reference](docs/architecture/MOBILE_API_V1.md). The app uses port 8766. The local browser dashboard uses 8765.
 
+For campaigns, the dashboard and the Android mobile API always run together on the same root and run. Start both with `python -m m3m3.mobile_api.launcher_v1 --repository-root <root> --run-id <run-id> --state-dir <absolute dir> --api-host <host>` (see `docs/architecture/MOBILE_API_V1.md`).
+
 ## Shadow and calibration commands
 
 The current CLIs are self-documenting. Confirm their arguments from the checked-out revision before starting a run:

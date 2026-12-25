@@ -1,0 +1,1 @@
+{"synthetic": true, "source": "wallet_view.collector_v1 with tests/unit/test_wallet_view_v1.py fakes", "synthetic_parts": ["GMGN and RPC responses", "partial: GMGN rate limit on portfolio stats, one unpriced token"]}

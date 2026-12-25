@@ -88,6 +88,11 @@ export function componentColor(tokens: ColorTokens, name: ComponentName): string
   return tokens[componentTokenName[name]];
 }
 
+/** Colour token of a component by name; a component the app does not know is neutral (`muted`). */
+export function componentColorName(name: string): TokenName {
+  return (componentTokenName as Record<string, TokenName>)[name] ?? 'muted';
+}
+
 export type ThemeMode = 'dark' | 'light';
 export type ThemePreference = ThemeMode | 'system';
 

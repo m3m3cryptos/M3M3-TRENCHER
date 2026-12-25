@@ -4,6 +4,17 @@
  */
 
 export const APP_PACKAGE = 'com.m3m3.trencher';
+
+export const DEV_PACKAGE = 'com.m3m3.trencher.dev';
+
+/**
+ * A dev build (com.m3m3.trencher.dev, possibly version code 1) can never install a release APK over itself, so a
+ * release offer, mandatory or not, must never reach it. Only a build that positively says it is the dev package is
+ * excluded: an unknown package keeps the release behaviour, so the release app never loses its updates.
+ */
+export function updatesApplyTo(installedPackage: unknown): boolean {
+  return installedPackage !== DEV_PACKAGE;
+}
 export const UPDATE_ROUTE = '/api/v1/mobile/android/update';
 export const APK_ROUTE_PREFIX = '/api/v1/mobile/android/apk/';
 export const UPDATE_SCHEMA = 'm3m3.mobile.android_update.v1';

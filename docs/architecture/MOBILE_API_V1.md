@@ -21,12 +21,66 @@ method on a known route, return 405.
 | `GET /api/v1/runs`, `status`, `readiness`, `providers` | Bearer |
 | `GET /api/v1/activity?limit=` (default 200, max 500) | Bearer |
 | `GET /api/v1/tokens?limit=` (default 50, max 200), `GET /api/v1/tokens/{id}` | Bearer |
+| `GET /api/v1/admissions?limit=&offset=&state=` | Bearer; V1 runs only (below) |
+| `POST /api/v1/wallet/watchlist` | Bearer; JSON `{action: add\|remove, address}`. Edits the caller's own list of public Solana addresses for the Wallet tab (32-byte addresses only; max 5 per account; other accounts' lists are neither visible nor editable); errors 400 `INVALID_ADDRESS`, `INVALID_ACTION`, `WATCHLIST_FULL`, 503 `WATCHLIST_BUSY`, `WATCHLIST_UNREADABLE`. Body errors are reported only after authentication and rate limiting. No provider call. See [WALLET_VIEW_V1](./WALLET_VIEW_V1.md) |
+| `GET /api/v1/wallet` | Bearer; not run-scoped. Last snapshot of `wallet_view.collector_v1` (`UNAVAILABLE` / `NOT_COLLECTED` before the first one, `UNSAFE_PATH` when the path holds a link): the key's wallets plus the caller's own watchlist; never calls a provider. See [WALLET_VIEW_V1](./WALLET_VIEW_V1.md) |
+| `GET /api/v1/candidate-register`, `outcome-reference`, `cycle-profile`, `admission-profile`, `reference-coverage`, `replay-evidence` | Bearer; V1 runs only (below) |
 | `GET /api/v1/mobile/android/update?current_version_code=N` | Bearer; Android self-update check (below) |
 | `GET`/`HEAD /api/v1/mobile/android/apk/{version_code}` | Bearer; streams a published APK (below) |
 
 `run_id` follows the dashboard: empty, duplicate or invalid gives 400 `INVALID_RUN_ID`, unknown gives
 404 `RUN_NOT_FOUND`. A bad `limit` gives 400 `INVALID_LIMIT`. Not exposed: static assets, logs,
-settings, boards, analytics, engines, coverage, decisions, outcomes.
+settings, boards, analytics, engines, coverage, decisions, outcomes, admission-profile catalog
+(`/api/v1/admission-profiles`, which is a writable local store on the dashboard).
+
+## V1 provenance routes (read-only, Solana scope)
+
+For campaigns read as V1 provenance (`is_provenance_v1`, dashboard commit 6042f28 and later). They reuse
+the read model methods of the same name, run through the same auth, `run_id` validation, rate limits,
+path sanitizer and security headers as the other data routes, and are GET only (405 otherwise). A run that
+is not V1 (including fixture mode) answers 404 `V1_ONLY`, which the client treats as "not applicable to
+this run", not as an outage. Capabilities: `admissions`, `candidate_register`, `outcome_reference`,
+`cycle_profile`, `admission_profile`, `reference_coverage`, `replay_evidence`, `wallet`, all `READ_ONLY`; `wallet_watchlist` is `LOCAL_LIST` (the only non-auth write, below).
+
+Solana only: `admissions` always passes `chain=solana`; `candidate-register` and `reference-coverage` drop
+other chains; every body carries `chain_scope: ["solana"]` (`outcome-reference` already has `chains`).
+
+| Route | Query | Notes |
+|---|---|---|
+| `admissions` | `limit` 1..100 (default 20), `offset` 0..10000 (default 0), `state` = `launch_curve` (alias `curve`), `dex`, `unknown` | Read model page: **admitted tokens only** (the bridge's FILTERED/PENDING rows are not served). `has_more` pages. Duplicate or malformed params give 400 `INVALID_LIMIT` / `INVALID_OFFSET` / `INVALID_STATE` |
+| `candidate-register` | none | Read model counts (events, unique tokens, `discarded_by_reason`, `discarded_by_primary_reason`, `admitted_by_state`); `hours` limited to the newest 72 buckets (`hours_truncated`) |
+| `outcome-reference` | none | Per horizon (seconds) and cohort: `eligible`, `evaluable`, `missing_by_cause`. `evaluable` means entry and exit marks both AVAILABLE; it is not one of the three coverage metrics |
+| `cycle-profile` | none | Last `cycle` and `checkpoint` records of `reports/cycle-profile.jsonl` |
+| `admission-profile` | none | **Mobile view, not a read model method.** Frozen Solana profile of `contract.json` (`name`, `version`, `digest`, `digest_verified` = SHA-256 of the canonical profile equals `digest`, `stale_max_age_seconds`, `launch_curve_policy`, `filters`, `state_rules`). `status`: `AVAILABLE`, `DIGEST_MISMATCH`, `UNAVAILABLE` |
+| `reference-coverage` | none | **Mobile view.** `reports/reference-coverage.json` (written by the campaign close): per Solana cohort and horizon, the three metrics `known_outcome_coverage`, `price_coverage`, `economic_coverage` as `{covered, unknown, fraction}` over one shared denominator `matured`. `status`: `COMPLETE`, `INCOMPLETE` (+`reason`), `UNAVAILABLE` (+`reason: NOT_PUBLISHED`, also while a run is live). Each row carries `consistency` (`VALID` / `INVALID`) and `invalid_reasons` (below); the body carries `invalid_rows` |
+| `replay-evidence` | none | **Mobile view.** `close_replay`: the campaign's sealed `reports/replay.json` (global `status` and per-chain `chains[{chain, status}]`), `UNAVAILABLE` with `reason` `NOT_PUBLISHED` or `CAMPAIGN_ID_MISMATCH`. The close certification and the independent offline replay are not in this view (single source: `certification_verdict` and `independent_replay` in `status`, below); there is no `offline_replay` field. Nothing here is a PASS; a chain MATCH never promotes the global status |
+
+Close certification (B07). `GET /api/v1/status` passes through the shared read model's projection of
+`campaign/close_certification_v1.py:status_fields`: `certification_verdict` (`PENDING` while the campaign runs,
+`PASS` or `FAIL` once it is CLOSED or FAILED, re-verified against the linked receipt on every read; `FAIL` when the
+contract's policy is malformed) at the top level and inside `campaign_lifecycle`. The field is absent when the
+campaign contract does not enable `close_certification` (older campaigns, e.g. 220149). The mobile API adds no
+verifier of its own, and the app never derives a verdict from CLOSED, COMPLETE or MATCH.
+
+`matured` counts the origins of the row whose horizon had passed at the cutoff (`origin + horizon < cutoff`),
+priced or not. With `matured = 0` the breakdowns are empty maps and every `fraction` is null.
+
+Coverage consistency. The view re-checks each row against the identities of
+`campaign/reference_coverage_v1.py:coverage_metrics`: every count is a non-negative integer;
+`origins = matured + not_matured`; for each metric `covered + unknown = matured` and `fraction = covered / matured`
+(null when `matured` is 0); each of the three reason maps sums to `matured`; known = `PRICE_CAPTURED` +
+`LIQUIDITY_LOSS_VERIFIED` + `ZERO_LIQUIDITY_ALTERNATIVE_POOL_FOUND` exits; price = `PRICE_CAPTURED` exits;
+economic = `PRICE_PAIR_CAPTURED` + `LIQUIDITY_LOSS_VERIFIED` economic reasons; `measured_return_pairs`,
+`known_risk_outcomes`, `known_non_loss_outcomes` match their reason counts; with liquidity adjudication on
+(opt-in, B07), `original_exit_reason_counts` also sums to `matured`. A failed check marks the row
+`INVALID` and names it (e.g. `entry_reason_counts:NOT_A_COUNT`, `price_coverage:SUM_MISMATCH`,
+`known_outcome_coverage:BREAKDOWN_MISMATCH`). An unusable value is returned as null, never 0; the other values
+are returned as published; the run's `status` is not changed.
+
+The three mobile views read the named JSON artifacts of the selected campaign (bounded to 2 MiB, regular
+files only, symlinks refused, read errors reported as UNAVAILABLE). They open no SQLite and write nothing.
+Their bodies are not checked by `validate_dashboard_payload_v1` (no key set exists for them); the other
+routes are.
 
 ## Auth flow
 
@@ -59,7 +113,18 @@ settings, boards, analytics, engines, coverage, decisions, outcomes.
   refreshes, is treated as reuse and revokes the session.
 - Requests: body max 4 KB, `Content-Type: application/json` required on POST, no chunked bodies.
 
-## State (git-ignored, `<repository-root>/config/local/mobile_api/`)
+## State (git-ignored, `<repository-root>/config/local/mobile_api/`, or `--state-dir`)
+
+Every CLI command (`serve`, `user`, `sessions`, `publish-apk`, `updates`) accepts `--state-dir <dir>`. The API
+can then serve the dashboard's campaign root (`--repository-root`) while users, sessions, the audit log and the
+published APKs stay in one fixed place, so changing the served root never loses them. Without it nothing
+changes. Refused, for the default as well: the served root itself, anything inside its `data/` (checked by file
+identity, so junctions, extended-length paths and other spellings do not get around it), and a linked `updates/`. **Pass the same `--state-dir` to every CLI command** (users, sessions, `publish-apk`,
+`updates`) as to the running API, or they act on another store. A custom state directory is not git-ignored by
+itself: keep it outside any checkout, or under `config/local/`.
+
+The dashboard and the API always run together, on the same root and run:
+`python -m m3m3.mobile_api.launcher_v1` (see the dashboard rule in `CLAUDE.md`).
 
 `users.json` (scrypt hashes, no plaintext), `sessions.json` (token digests), `instance.json`
 (`m3m3-` + 16 hex, generated once), `audit.jsonl` (append-only: `login_ok`, `login_fail`, `login_locked`,
@@ -82,10 +147,10 @@ leaves memory and disk unchanged. `audit.jsonl` rotates at about 10 MB (`audit.j
 ## CLI
 
 ```
-python -m m3m3.mobile_api serve --mode real|fixture --repository-root R [--run-id ID] [--fixture F]
+python -m m3m3.mobile_api serve --mode real|fixture --repository-root R [--state-dir S] [--run-id ID] [--fixture F]
                                  [--host H] [--port P] [--tls-cert C --tls-key K]
-python -m m3m3.mobile_api user add|passwd|disable|enable <name> --repository-root R   # password via getpass
-python -m m3m3.mobile_api user list --repository-root R
+python -m m3m3.mobile_api user add|passwd|disable|enable <name> --repository-root R [--state-dir S]   # password via getpass
+python -m m3m3.mobile_api user list --repository-root R [--state-dir S]
 python -m m3m3.mobile_api sessions list|revoke <id-prefix>|revoke --all --repository-root R
 python -m m3m3.mobile_api publish-apk <apk> --version-name X.Y.Z --version-code N
                                  (--sha256 HEX | --sha256-file F) [--pin-cert HEX] [--mandatory]
@@ -220,7 +285,7 @@ APK file unless `--delete-file`; clients stop seeing it immediately.
 2. Check that the `.sha256` file belongs to that `.apk` (`<hex>  <name>`; the CLI recomputes the hash).
 3. First release only: add `--pin-cert 632e05b6401b3bd6f428c797e66eda2188fc0332fa61e0505dbbba68cfcb3f24`.
 4. Run, against the checkout that runs the mobile API:
-   `python -m m3m3.mobile_api publish-apk <file>.apk --version-name X.Y.Z --version-code N --sha256-file <file>.apk.sha256 --repository-root R`
+   `python -m m3m3.mobile_api publish-apk <file>.apk --version-name X.Y.Z --version-code N --sha256-file <file>.apk.sha256 --repository-root R [--state-dir S]`
    (add `--mandatory` only for API-incompatible changes; `--minimum-version-code` to force older
    clients; `--notes "..."`).
 5. Verify with `updates list`; a running server picks the release up immediately (no restart). To pull

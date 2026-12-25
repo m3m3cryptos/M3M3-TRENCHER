@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { fromTag, fromDev, format } = require('../scripts/version-from-tag.js') as {
-  fromTag: (t: string) => { versionName: string; versionCode: number };
-  fromDev: (n: string | number) => { versionName: string; versionCode: number };
+type V = { versionName: string; versionCode: number };
+const { fromTag, fromDev, fromReleaseTag, isDevVersionName, packageVersion, format } = require('../scripts/version-from-tag.js') as {
+  fromTag: (t: string) => V;
+  fromDev: (n: string | number, target?: V) => V;
+  fromReleaseTag: (t: string, target?: V) => V;
+  isDevVersionName: (n: string) => boolean;
+  packageVersion: (pkg?: { version: string }) => V;
   format: (v: { versionName: string; versionCode: number }) => string;
 };
 const { applyReleaseSigning } = require('../plugins/withReleaseSigning.js') as {
@@ -41,11 +45,27 @@ describe('version-from-tag', () => {
     expect(() => fromTag(tag)).toThrow();
   });
 
-  it('builds dev versions with a capped code', () => {
-    expect(fromDev(7)).toEqual({ versionName: '0.0.0-dev', versionCode: 7 });
-    expect(fromDev('123456').versionCode).toBe(9999);
-    expect(() => fromDev(0)).toThrow();
-    expect(() => fromDev('abc')).toThrow();
+  it('builds dev versions named after the version being prepared', () => {
+    const target = fromTag('android-v0.3.0');
+    expect(fromDev(7, target)).toEqual({ versionName: '0.3.0-dev.7', versionCode: 3000007 });
+    expect(fromDev('123456', target)).toEqual({ versionName: '0.3.0-dev.123456', versionCode: 3009999 });
+    expect(fromDev(8, target).versionCode).toBeGreaterThan(fromDev(7, target).versionCode);
+    expect(fromDev(1, fromTag('android-v0.4.0')).versionCode).toBeGreaterThan(fromDev(9999, target).versionCode);
+    expect(fromDev(9999, fromTag('android-v20.99.99')).versionCode).toBeLessThanOrEqual(2100000000);
+    expect(() => fromDev(1, fromTag('android-v99.99.99'))).toThrow(/limit/);
+    expect(() => fromDev(0, target)).toThrow();
+    expect(() => fromDev('abc', target)).toThrow();
+    expect(isDevVersionName('0.3.0-dev.7')).toBe(true);
+    expect(isDevVersionName('0.3.0')).toBe(false);
+  });
+
+  it('takes the version from package.json and refuses a tag that does not match it', () => {
+    expect(packageVersion({ version: '0.3.0' })).toEqual({ versionName: '0.3.0', versionCode: 300 });
+    expect(() => packageVersion({ version: '0.3' })).toThrow();
+    const target = fromTag('android-v0.3.0');
+    expect(fromReleaseTag('android-v0.3.0', target)).toEqual({ versionName: '0.3.0', versionCode: 300 });
+    expect(() => fromReleaseTag('android-v0.3.1', target)).toThrow(/package.json/);
+    expect(packageVersion().versionName).toBe('0.3.0');
   });
 
   it('formats KEY=VALUE lines', () => {

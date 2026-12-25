@@ -1,6 +1,6 @@
 import { ApiError, isApiError, mapHttpError, parseRetryAfter } from './errors';
 import {
-  AUTH_POST_PATHS,
+  POST_PATHS,
   ROUTES,
   isCapabilities,
   isTokenPair,
@@ -13,7 +13,8 @@ import {
  *
  * Rules enforced here (and by __tests__/no-writes.static.test.ts):
  *  - The only HTTP methods are GET and POST, and POST is only allowed for auth/login,
- *    auth/refresh and auth/logout. Everything else is a read.
+ *    auth/refresh, auth/logout and the Wallet watchlist (a list of public addresses; never keys,
+ *    never funds). Everything else is a read.
  *  - The access token lives in memory only. The refresh token lives in secure storage.
  *  - Refresh is single-flight: at most ONE refresh request is ever in flight. The server treats
  *    two parallel refreshes with the same token as token theft and revokes the whole session.
@@ -64,7 +65,7 @@ export function assertRequestAllowed(method: string, path: string): asserts meth
     throw new ApiError('FORBIDDEN_REQUEST', { message: 'path outside /api/v1' });
   }
   if (method === 'GET') return;
-  if (method === 'POST' && AUTH_POST_PATHS.includes(path)) return;
+  if (method === 'POST' && POST_PATHS.includes(path)) return;
   throw new ApiError('FORBIDDEN_REQUEST', { message: `${method} ${path} is not allowed` });
 }
 
@@ -201,6 +202,26 @@ export class ApiClient {
         }
         throw second;
       }
+    }
+  }
+
+  /**
+   * Add or remove one public Solana address in the Wallet watchlist. Not retried automatically (it is a write);
+   * one refresh-and-retry on an expired access token, like `get`.
+   */
+  async changeWalletWatchlist(action: 'add' | 'remove', address: string): Promise<unknown> {
+    const options = { body: { action, address }, autoRetry: false };
+    if (this.accessToken === null) await this.refresh();
+    const tokenUsed = this.accessToken;
+    if (tokenUsed === null) throw new ApiError('SESSION_EXPIRED');
+    try {
+      return await this.sendWithBackoff('POST', ROUTES.walletWatchlist, { ...options, token: tokenUsed });
+    } catch (error) {
+      if (!(isApiError(error) && error.code === 'UNAUTHORIZED')) throw error;
+      if (this.accessToken === null || this.accessToken === tokenUsed) await this.refresh();
+      const fresh = this.accessToken;
+      if (fresh === null) throw new ApiError('SESSION_EXPIRED');
+      return await this.sendWithBackoff('POST', ROUTES.walletWatchlist, { ...options, token: fresh });
     }
   }
 

@@ -1,4 +1,4 @@
-import { CANVAS, NODE_POINTS, type Point } from './layout';
+import { CANVAS, nodePoints, type Point } from './layout';
 import { SIGNAL_KEYS, type SignalKey } from './signals';
 
 /**
@@ -41,8 +41,7 @@ export interface Link {
 }
 
 /** Bezier beam from a node (stopping at the mark's edge) to the nucleus (stopping at the sphere's rim), as in the mockup. */
-export function buildLink(key: SignalKey, index: number): Link {
-  const node = NODE_POINTS[key];
+export function buildLink(key: SignalKey, index: number, node: Point): Link {
   // The mockup bends beams alternately left and right by about 17-23 units.
   const bend = (index % 2 === 0 ? 1 : -1) * (17 + noise(index + 3) * 6);
   const phase = noise(index + 9) * 3;
@@ -56,7 +55,14 @@ export function buildLink(key: SignalKey, index: number): Link {
   return { key, phase, p0, p1, p2, p3 };
 }
 
-export const LINKS: readonly Link[] = SIGNAL_KEYS.map((key, index) => buildLink(key, index));
+/** Beams of the given nodes, in order. Built on the JS thread (never while drawing) and passed to the painter. */
+export function buildLinks(keys: readonly SignalKey[]): Link[] {
+  const points = nodePoints(keys);
+  return keys.map((key, index) => buildLink(key, index, points[key] as Point));
+}
+
+/** Beams of the default eight (core) nodes. */
+export const LINKS: readonly Link[] = buildLinks(SIGNAL_KEYS);
 
 export function bezier(link: Link, u: number): Point {
   'worklet';

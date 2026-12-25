@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, RefreshControl, View } from 'react-native';
 
 import { tokenRoute } from '../../src/api/types';
-import { buildComponentCards, cardValueText, type ComponentCard } from '../../src/data/components';
+import { buildComponentCards, cardValueText, componentFreshness, type ComponentCard } from '../../src/data/components';
 import {
   formatDateTime,
   formatSmartTime,
@@ -19,9 +19,10 @@ import { es } from '../../src/i18n/es';
 import { useEndpoint, usePolling } from '../../src/state/dataHooks';
 import { useRunContext, useRunSnapshot } from '../../src/state/RunProvider';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { componentColor, layout } from '../../src/theme/tokens';
+import { componentColorName, layout } from '../../src/theme/tokens';
 import { ScreenHeader } from '../../src/ui/BrandHeader';
 import { AppText, Button, Chip, Panel, Screen } from '../../src/ui/components';
+import { MarketMetrics } from '../../src/ui/v1';
 import { NucleusPanel } from '../../src/ui/nucleus/NucleusPanel';
 import { signalsFromDetail } from '../../src/ui/nucleus/signals';
 import { ViewportScrollView } from '../../src/ui/nucleus/viewport';
@@ -40,7 +41,7 @@ import {
 
 function Card({ card }: { card: ComponentCard }): React.JSX.Element {
   const { colors } = useTheme();
-  const accent = componentColor(colors, card.key);
+  const accent = colors[componentColorName(card.key)];
   const value = cardValueText(card);
   return (
     <View
@@ -100,6 +101,54 @@ function LinkButtons({ links }: { links: ExternalLink[] }): React.JSX.Element {
         </Pressable>
       ))}
     </View>
+  );
+}
+
+function isV1Detail(detail: TokenDetailView): boolean {
+  return detail.admissionMarket !== null || Object.values({ ...detail.evidence, ...detail.panels }).some((p) => p.materializedAt !== null || p.snapshotId !== null);
+}
+
+/** V1 provenance per component: where each datum came from, when it was fetched and when the source made it available. */
+function V1Provenance({ detail }: { detail: TokenDetailView }): React.JSX.Element {
+  const entries = Object.entries({ ...detail.evidence, ...detail.panels });
+  return (
+    <>
+      {entries.length === 0 ? <MissingText /> : null}
+      {entries.map(([name, panel]) => {
+        // A MISSING freshness means "not reported"; it is not evidence that the component is missing.
+        const missing = panel.status === 'MISSING' || panel.evidenceStatus === 'MISSING';
+        const freshness = componentFreshness(panel.freshness);
+        return (
+          <View key={name} style={{ gap: 2, paddingVertical: 4 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <AppText variant="heading">{name}</AppText>
+              {missing ? <StatusChip status="MISSING" /> : <StatusChip status={panel.evidenceStatus ?? panel.status} />}
+            </View>
+            <AppText variant="small" tone="muted">
+              {es.token.v1Sources}: {panel.provider ?? panel.source ?? es.token.v1NoSource}
+            </AppText>
+            <AppText variant="small" tone="muted">
+              {es.token.v1Freshness}:{' '}
+              {freshness.kind === 'unreported' ? es.token.v1FreshnessUnreported : freshness.kind === 'time' ? formatDateTime(freshness.at) : freshness.state}
+            </AppText>
+            <AppText variant="small" tone="muted">
+              {es.token.v1Fetched} {panel.observedAt ? formatDateTime(panel.observedAt) : MISSING} · {es.token.v1Available} {panel.sourceCutoff ? formatDateTime(panel.sourceCutoff) : MISSING}
+            </AppText>
+            <AppText variant="small" tone="faint">
+              {es.token.v1Materialized} {panel.materializedAt ? formatDateTime(panel.materializedAt) : MISSING} · {es.token.v1Snapshot} {panel.snapshotId ?? MISSING}
+            </AppText>
+            {missing || (panel.reasons && panel.reasons.length > 0) ? (
+              <>
+                <AppText variant="small" tone="amber">
+                  {es.token.v1Cause}
+                </AppText>
+                <CodeChips codes={panel.reasons ?? []} empty={MISSING} />
+              </>
+            ) : null}
+          </View>
+        );
+      })}
+    </>
   );
 }
 
@@ -233,9 +282,27 @@ function Detail({ detail, runId }: { detail: TokenDetailView; runId: string | nu
         <CodeChips codes={detail.reasonCodes} empty={es.token.reasonsEmpty} />
       </Panel>
 
+      {detail.admissionMarket ? (
+        <Panel title={es.token.admissionMarket} accent="violet">
+          <MarketMetrics
+            marketCapUsd={detail.admissionMarket.marketCapUsd}
+            marketCapBasis={detail.admissionMarket.marketCapBasis}
+            fdvUsd={detail.admissionMarket.fdvUsd}
+            fdvBasis={detail.admissionMarket.fdvBasis}
+            liquidityUsd={detail.admissionMarket.liquidityUsd}
+            liquidityBasis={detail.admissionMarket.liquidityBasis}
+            poolAgeSeconds={detail.admissionMarket.poolAgeSeconds}
+          />
+          <AppText variant="small" tone="faint">
+            {es.token.mcFdvNote}
+          </AppText>
+        </Panel>
+      ) : null}
+
       <Panel title={es.token.market} accent="green">
         <Metric label={es.token.price} value={m.priceUsd === null ? null : formatUsd(m.priceUsd)} />
-        <Metric label={es.token.marketCap} value={m.marketCapUsd === null ? null : formatUsd(m.marketCapUsd)} />
+        <Metric label={es.token.marketCap} value={m.marketCapUsd === null ? null : `${formatUsd(m.marketCapUsd)}${m.marketCapBasis ? ` · ${es.token.basis} ${m.marketCapBasis}` : ''}`} />
+        {m.fdvUsd !== null || m.fdvBasis !== null ? <Metric label={es.token.fdv} value={m.fdvUsd === null ? null : `${formatUsd(m.fdvUsd)}${m.fdvBasis ? ` · ${es.token.basis} ${m.fdvBasis}` : ''}`} /> : null}
         <Metric label={es.token.liquidity} value={m.liquidityUsd === null ? null : formatUsd(m.liquidityUsd)} />
         <Metric label={es.token.volume} value={m.volume24hUsd === null ? null : formatUsd(m.volume24hUsd)} />
         <Metric label={es.token.holders} value={m.holderCount === null ? null : formatNumber(m.holderCount)} />
@@ -261,6 +328,11 @@ function Detail({ detail, runId }: { detail: TokenDetailView; runId: string | nu
         <Card key={card.key} card={card} />
       ))}
 
+      {isV1Detail(detail) ? (
+        <Collapsible title={es.token.v1Provenance}>
+          <V1Provenance detail={detail} />
+        </Collapsible>
+      ) : null}
       <Collapsible title={es.token.provenance}>
         <Provenance detail={detail} />
       </Collapsible>
