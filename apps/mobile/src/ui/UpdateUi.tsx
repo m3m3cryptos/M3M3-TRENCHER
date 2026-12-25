@@ -106,11 +106,15 @@ export function UpdateBody({ info, mandatory }: { info: UpdateInfo; mandatory: b
 
 /** Ajustes: update status and, when a newer release exists, notes and the download button. */
 export function UpdateCard(): React.JSX.Element {
-  const { controller, snapshot } = useUpdate();
+  const { controller, snapshot, enabled } = useUpdate();
   const info = snapshot.info;
   return (
     <Panel title={es.update.cardTitle} accent="amber">
-      {info === null ? (
+      {!enabled ? (
+        <AppText variant="small" tone="muted">
+          {es.update.devBuild}
+        </AppText>
+      ) : info === null ? (
         <>
           <AppText variant="small" tone="muted" accessibilityLiveRegion="polite">
             {snapshot.checking ? es.update.checking : es.update.upToDate}

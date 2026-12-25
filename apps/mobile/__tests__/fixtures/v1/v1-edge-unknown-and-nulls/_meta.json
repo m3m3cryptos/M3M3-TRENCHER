@@ -1,0 +1,1 @@
+{"synthetic": true, "derived_from": "v1-closed-replay-error", "synthetic_parts": ["x_future_field on payloads and rows", "null market values on the first admission", "all status counts null (UNAVAILABLE)", "extra component future_component and panel future_signal"]}

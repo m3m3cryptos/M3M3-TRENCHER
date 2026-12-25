@@ -46,7 +46,7 @@ from m3m3.storage.shadow_v1 import (
     record_market_provider_cycle_v1,
     summarize_market_providers_v1,
 )
-from m3m3.core.atomic_replace_v1 import replace_with_retry
+from m3m3.core.atomic_replace_v1 import read_text_with_retry, replace_with_retry, unlink_with_retry
 
 
 SUPERVISOR_SCHEMA_VERSION = "m3m3-shadow-v1-supervisor/v1"
@@ -217,7 +217,7 @@ def is_process_alive(pid: int | None) -> bool:
 
 def read_json(path: Path) -> dict[str, Any] | None:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(read_text_with_retry(path))
     except (OSError, ValueError):
         return None
     return payload if isinstance(payload, dict) else None
@@ -272,7 +272,9 @@ class CampaignLock:
             return
         existing = read_json(self.path) or {}
         if existing.get("owner_id") == self.owner_id:
-            self.path.unlink(missing_ok=True)
+            # A dashboard may be reading it, and a resumed or recovering
+            # campaign manager polls it until we exit.
+            unlink_with_retry(self.path)
         self.acquired = False
 
     def __enter__(self) -> "CampaignLock":

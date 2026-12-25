@@ -55,4 +55,5 @@ Deployment concepts are in [`DEPLOYMENT_WEB_MOBILE.md`](./DEPLOYMENT_WEB_MOBILE.
 
 The official client/product canon is separate: [`docs/product/`](../product/README.md). Product documents define intended experience and read-only client boundaries; they do not change runtime, risk, readiness, or execution behavior.
 
+- [`WALLET_VIEW_V1.md`](./WALLET_VIEW_V1.md): read-only view of the owner's GMGN-bound wallets (Android Wallet tab)
 - [`TOKEN_LAB_V1.md`](./TOKEN_LAB_V1.md): on-demand shadow analysis of one Solana token (design contract, not implemented)

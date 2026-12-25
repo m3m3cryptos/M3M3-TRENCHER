@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import getpass
 import re
 from pathlib import Path
@@ -21,6 +22,11 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     root_args = argparse.ArgumentParser(add_help=False)
     root_args.add_argument("--repository-root", type=Path, default=Path.cwd())
+    root_args.add_argument(
+        "--state-dir", type=Path, default=None,
+        help="users, sessions and published APKs (default <repository-root>/config/local/mobile_api); "
+             "lets the API serve the dashboard's campaign root while keeping its own state elsewhere",
+    )
 
     serve = sub.add_parser("serve", parents=[root_args], help="run the read-only API in the foreground")
     serve.add_argument("--mode", choices=("real", "fixture"), default="real")
@@ -66,6 +72,86 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _plain(path: Path) -> Path:
+    """Resolved, without a Windows extended-length prefix (``\\\\?\\C:\\...`` names the same file)."""
+    text = str(Path(path).resolve())
+    if text.startswith("\\\\?\\UNC\\"):
+        text = "\\\\" + text[8:]
+    elif text.startswith("\\\\?\\"):
+        text = text[4:]
+    return Path(text).resolve()
+
+
+def _same(a: Path, b: Path) -> bool:
+    """Same directory, by identity when both exist (catches aliases, junctions, case and 8.3 names)."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return os.path.normcase(str(a)) == os.path.normcase(str(b))
+
+
+def _is_junction(path: Path) -> bool:
+    is_junction = getattr(path, "is_junction", None)  # Python 3.12+
+    if is_junction is not None:
+        return bool(is_junction())
+    try:
+        return bool(getattr(os.lstat(path), "st_file_attributes", 0) & 0x400)  # reparse point
+    except OSError:
+        return False
+
+
+def _linked_targets(data: Path, depth: int = 4) -> list[Path]:
+    """Targets of the links (symlinks, junctions) found in data/ down to ``depth`` levels, without following
+    them. Unreadable entries and link loops are skipped, never raised."""
+    found: list[Path] = []
+    level = [data]
+    for _ in range(depth):
+        nxt: list[Path] = []
+        for folder in level:
+            try:
+                entries = list(os.scandir(folder))
+            except OSError:
+                continue
+            for entry in entries:
+                path = Path(entry.path)
+                try:
+                    if entry.is_symlink() or _is_junction(path):
+                        found.append(Path(os.path.realpath(path)))
+                    elif entry.is_dir(follow_symlinks=False):
+                        nxt.append(path)
+                except (OSError, RuntimeError):
+                    continue
+        level = nxt
+    return found
+
+
+def resolve_state_dir(repository_root: Path, state_dir: Path | None) -> Path:
+    """The API's own state directory (users, sessions, audit, published APKs).
+
+    Refused (StateError), for the default as well as an explicit ``--state-dir``: the served root itself and
+    anything inside its ``data/`` (checked by file identity on every existing ancestor, so a junction, an
+    extended-length path or a different spelling does not get around it), and a linked ``updates`` directory
+    (APK writes would be redirected).
+    """
+    root = _plain(repository_root)
+    resolved = _plain(state_dir_for(root) if state_dir is None else Path(state_dir))
+    data = root / "data"
+    chain = [resolved, *resolved.parents]
+    if any(_same(item, root) for item in chain[:1]):
+        raise StateError("--state-dir must not be the repository root itself")
+    if any(_same(item, data) for item in chain if item.exists()) or \
+            any(os.path.normcase(str(item)) == os.path.normcase(str(data)) for item in chain):
+        raise StateError("--state-dir must not be inside the repository's data/ directory")
+    # A linked folder inside data/ (e.g. data/shadow on another disk) is campaign data too.
+    linked = _linked_targets(data)
+    if any(_same(item, target) for target in linked for item in chain if item.exists()):
+        raise StateError("--state-dir must not be inside the repository's data/ directory")
+    from ..core.safe_paths_v1 import unsafe_path_reason
+    if unsafe_path_reason(resolved, resolved / "updates") is not None:
+        raise StateError("--state-dir/updates must not be a link")
+    return resolved
+
+
 def _read_sha256_file(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8")
@@ -79,7 +165,7 @@ def _read_sha256_file(path: Path) -> str:
 
 
 def _updates_command(args: argparse.Namespace) -> int:
-    store = UpdateStore(state_dir_for(args.repository_root))
+    store = UpdateStore(resolve_state_dir(args.repository_root, args.state_dir))
     if args.command == "publish-apk":
         digest = args.sha256 if args.sha256 is not None else _read_sha256_file(args.sha256_file)
         release = store.publish(
@@ -120,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command in ("publish-apk", "updates"):
             return _updates_command(args)
-        auth = AuthService(state_dir_for(args.repository_root))
+        auth = AuthService(resolve_state_dir(args.repository_root, args.state_dir))
         if args.command == "serve":
             return _serve(args, auth)
         if args.command == "user":
@@ -169,7 +255,7 @@ def _serve(args: argparse.Namespace, auth: AuthService) -> int:
     try:
         server = make_server(
             model, auth, args.host, args.port, tls_cert=args.tls_cert, tls_key=args.tls_key,
-            sanitizer=PathSanitizer([root]),
+            sanitizer=PathSanitizer([root, auth.state_dir]),
         )
     except ssl.SSLError as error:
         raise StateError(f"cannot load TLS certificate/key: {error.reason or error}") from None

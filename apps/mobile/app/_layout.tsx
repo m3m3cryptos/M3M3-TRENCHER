@@ -48,6 +48,7 @@ function Root(): React.JSX.Element {
               <Stack.Protected guard={signedIn}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="token/[id]" />
+                <Stack.Screen name="results" />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="connect" />

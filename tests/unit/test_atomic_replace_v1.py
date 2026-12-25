@@ -7,12 +7,20 @@ A reader that has finished (``read_text``) does not block.
 from __future__ import annotations
 
 import ctypes
+import json
 import os
+from pathlib import Path
+import subprocess
+import sys
+from threading import Timer
+from types import SimpleNamespace
 
 import pytest
 
-from m3m3.campaign.prospective_calibration_campaign_v1 import _atomic_json
-from m3m3.core.atomic_replace_v1 import replace_with_retry
+from m3m3.campaign.prospective_calibration_campaign_v1 import _atomic_json, _read_json
+from m3m3.campaign.shadow_v1 import CampaignLock, SupervisorAlreadyRunning
+from m3m3.core import atomic_replace_v1 as atomic
+from m3m3.core.atomic_replace_v1 import read_text_with_retry, replace_with_retry, unlink_with_retry
 
 WINDOWS = os.name == "nt"
 windows_only = pytest.mark.skipif(not WINDOWS, reason="Windows sharing semantics")
@@ -219,3 +227,152 @@ def test_windows_campaign_atomic_json_survives_a_dashboard_style_reader(tmp_path
     assert time.monotonic() - started >= 0.1
     assert '"STOPPING"' in target.read_text(encoding="utf-8")
     assert [p.name for p in tmp_path.iterdir()] == ["lifecycle.json"]
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = {"t": 0.0, "sleeps": []}
+
+    def sleep(seconds):
+        now["sleeps"].append(seconds)
+        now["t"] += seconds
+
+    monkeypatch.setattr(atomic, "time", SimpleNamespace(monotonic=lambda: now["t"], sleep=sleep))
+    return now
+
+
+def _denied(monkeypatch, method, times, error=None):
+    """Deny the first calls of one Path method, then behave normally."""
+    real, calls = getattr(Path, method), []
+
+    def flaky(path, *args, **kwargs):
+        calls.append(path)
+        if len(calls) <= times:
+            raise error or PermissionError(13, "Permission denied")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, method, flaky)
+    return calls
+
+
+def _platform(monkeypatch, name):
+    monkeypatch.setattr(atomic, "os", SimpleNamespace(name=name))
+
+
+def test_read_retries_a_denied_open_without_winerror_on_windows(tmp_path, monkeypatch, clock):
+    target = tmp_path / "lifecycle.json"
+    target.write_text('{"state": "STOPPING"}', encoding="utf-8")
+    _platform(monkeypatch, "nt")
+    _denied(monkeypatch, "read_text", 3)
+    assert _read_json(target) == {"state": "STOPPING"}
+    assert clock["sleeps"] == [0.02, 0.04, 0.08]
+
+
+def test_read_raises_a_lasting_denial_when_its_limit_is_exhausted(tmp_path, monkeypatch, clock):
+    _platform(monkeypatch, "nt")
+    _denied(monkeypatch, "read_text", 10**6)
+    with pytest.raises(PermissionError):
+        read_text_with_retry(tmp_path / "x")
+    assert clock["t"] == pytest.approx(2.0)  # below every close and stop deadline
+    assert max(clock["sleeps"]) <= atomic.DEFAULT_MAX_DELAY_SECONDS
+
+
+@pytest.mark.parametrize("name,error", [("posix", PermissionError(13, "denied")), ("nt", FileNotFoundError(2, "gone"))])
+def test_read_never_waits_for_other_errors(tmp_path, monkeypatch, clock, name, error):
+    _platform(monkeypatch, name)
+    calls = _denied(monkeypatch, "read_text", 10**6, error)
+    with pytest.raises(type(error)):
+        read_text_with_retry(tmp_path / "x")
+    assert len(calls) == 1 and not clock["sleeps"]
+
+
+def test_lock_release_survives_a_polling_reader(tmp_path, monkeypatch, clock):
+    lock = CampaignLock(tmp_path / "shadow_supervisor.lock")
+    lock.acquire()
+    _denied(monkeypatch, "unlink", 2, _violation(32))
+    lock.release()
+    assert not lock.path.exists() and clock["sleeps"] == [0.02, 0.04]
+
+
+def test_a_denied_read_does_not_steal_a_live_lock(tmp_path, monkeypatch, clock):
+    owner = CampaignLock(tmp_path / "shadow_supervisor.lock")
+    owner.acquire()
+    _platform(monkeypatch, "nt")
+    _denied(monkeypatch, "read_text", 1)
+    with pytest.raises(SupervisorAlreadyRunning):
+        CampaignLock(owner.path).acquire()
+    assert owner.path.exists()
+
+
+def test_unlink_reports_a_lasting_violation_and_real_permission_errors(tmp_path, monkeypatch, clock):
+    target = tmp_path / "x"
+    target.touch()
+    with monkeypatch.context() as patch:
+        _denied(patch, "unlink", 10**6, _violation(32))
+        with pytest.raises(PermissionError):
+            unlink_with_retry(target)
+        assert clock["t"] == pytest.approx(atomic.DEFAULT_MAX_TOTAL_SECONDS)
+    with monkeypatch.context() as patch:
+        calls = _denied(patch, "unlink", 10**6, PermissionError(1, "not permitted"))
+        with pytest.raises(PermissionError):
+            unlink_with_retry(target)
+        assert len(calls) == 1
+    unlink_with_retry(target)
+    unlink_with_retry(target)  # already gone
+
+
+@windows_only
+def test_windows_lock_release_waits_for_an_open_reader(tmp_path):
+    lock = CampaignLock(tmp_path / "shadow_supervisor.lock")
+    lock.acquire()
+    reader = open(lock.path, "rb")
+    with pytest.raises(PermissionError):  # the unretried call that broke the close
+        lock.path.unlink()
+    timer = Timer(0.2, reader.close)
+    timer.start()
+    try:
+        lock.release()
+    finally:
+        timer.join()
+        reader.close()
+    assert not lock.path.exists()
+
+
+@windows_only
+def test_windows_read_waits_for_an_exclusive_holder(tmp_path):
+    target = tmp_path / "lifecycle.json"
+    target.write_text('{"state": "STOPPING"}', encoding="utf-8")
+    holder = _ShareHandle(target, 0)
+    timer = Timer(0.2, holder.close)
+    try:
+        with pytest.raises(PermissionError) as denied:
+            target.read_text(encoding="utf-8")
+        assert denied.value.winerror is None  # why reads cannot filter by code
+        timer.start()
+        assert _read_json(target) == {"state": "STOPPING"}
+    finally:
+        if timer.ident is not None:
+            timer.join()  # never close the handle from two threads
+        holder.close()
+
+
+def test_reader_and_writer_processes_never_fail_each_other(tmp_path):
+    """The handoff that failed in CI: poll a file another process republishes."""
+    target = tmp_path / "lifecycle.json"
+    _atomic_json(target, {"seq": -1})
+    writer = """
+import sys
+from pathlib import Path
+from m3m3.campaign.prospective_calibration_campaign_v1 import _atomic_json
+for seq in range(300):
+    _atomic_json(Path(sys.argv[1]), {"seq": seq})
+"""
+    environment = {**os.environ, "PYTHONPATH": os.pathsep.join(entry for entry in sys.path if entry)}
+    with subprocess.Popen([sys.executable, "-c", writer, str(target)], env=environment,
+                          stderr=subprocess.PIPE, text=True) as process:
+        seen = []
+        while process.poll() is None:
+            seen.append(_read_json(target)["seq"])
+        assert process.returncode == 0, process.stderr.read()
+    assert len(set(seen)) > 1  # the reads did overlap the writer
+    assert seen == sorted(seen) and json.loads(target.read_text(encoding="utf-8")) == {"seq": 299}

@@ -93,3 +93,6 @@ config/local/
 .claude/settings.local.json
 .claude/worktrees/
 graphify-out/
+
+# Wallet view snapshots (wallet_view.collector_v1); owner-local, never committed
+var/

@@ -42,7 +42,9 @@ Citation keys (all under `src/m3m3/`):
   (`C:1112`) and that method returns early, before sanitising, when a market
   supervisor is already RUNNING (`C:1099-1101`).
 - The campaign never starts the dashboard (no dashboard reference in `C`). The
-  dashboard start and health check are an operator step required by `CLAUDE.md`.
+  dashboard start and health check are an operator step required by `CLAUDE.md`,
+  always together with the Android mobile API on the same root
+  (`python -m m3m3.mobile_api.launcher_v1`, see the dashboard rule in `CLAUDE.md`).
 - The acquirer opens `data/trenches.db` of the repository root read-only
   (`C:1180`, `campaign/live_feature_evidence_acquisition_v1.py:532`).
 - `campaign/prospective_shadow_finalization_v1.py` is **not** part of this

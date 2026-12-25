@@ -389,6 +389,8 @@ describe('request guard', () => {
       expect(() => assertRequestAllowed(method, '/api/v1/status')).toThrow(ApiError);
     }
     expect(() => assertRequestAllowed('POST', '/api/v1/tokens')).toThrow(ApiError);
+    expect(() => assertRequestAllowed('POST', '/api/v1/wallet/watchlist')).not.toThrow();
+    expect(() => assertRequestAllowed('POST', '/api/v1/wallet')).toThrow(ApiError);
     expect(() => assertRequestAllowed('POST', '/api/v1/auth/login/../../tokens')).toThrow(ApiError);
     expect(() => assertRequestAllowed('GET', '/other')).toThrow(ApiError);
     expect(() => assertRequestAllowed('GET', '/api/v1/status?x=1')).toThrow(ApiError);
@@ -399,5 +401,47 @@ describe('request guard', () => {
     const before = requests.length;
     expect((await err(client.get('/etc/passwd'))).code).toBe('FORBIDDEN_REQUEST');
     expect(requests).toHaveLength(before);
+  });
+});
+
+describe('wallet watchlist (the only non-auth POST)', () => {
+  it('posts {action, address} with the bearer and is never retried automatically', async () => {
+    let calls = 0;
+    const { client, requests } = setup((r) => {
+      if (r.path === '/api/v1/auth/login') return { body: pair(1) };
+      calls += 1;
+      return { status: 503, body: { error: 'BUSY' }, headers: { 'Retry-After': '1' } };
+    });
+    await client.login('tester', 'pw');
+    expect((await err(client.changeWalletWatchlist('add', 'USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB'))).code).toBe('BUSY');
+    expect(calls).toBe(1);
+    const post = requests.find((r) => r.path === '/api/v1/wallet/watchlist');
+    expect(post).toMatchObject({ method: 'POST', body: { action: 'add', address: 'USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB' } });
+    expect(post?.headers.Authorization).toBe('Bearer access-1');
+  });
+
+  it('after a 401 it refreshes and resends exactly once (the server rejects before any change)', async () => {
+    let posts = 0;
+    let refreshed = 0;
+    const { client } = setup((r) => {
+      if (r.path === '/api/v1/auth/login') return { body: pair(1) };
+      if (r.path === '/api/v1/auth/refresh') {
+        refreshed += 1;
+        return { body: pair(2) };
+      }
+      posts += 1;
+      return { status: 401, body: { error: 'UNAUTHORIZED' } };
+    });
+    await client.login('tester', 'pw');
+    const failure = await err(client.changeWalletWatchlist('add', 'USxhdMQhkMoYC52vEK6giwuQeu2F5SWuXeqS3EeyidB'));
+    expect(posts).toBe(2);
+    expect(refreshed).toBe(1);
+    expect(['UNAUTHORIZED', 'SESSION_EXPIRED']).toContain(failure.code);
+  });
+
+  it('maps the server rejection codes', async () => {
+    const { client } = setup((r) => (r.path === '/api/v1/auth/login' ? { body: pair(1) } : { status: 400, body: { error: 'WATCHLIST_FULL' } }));
+    await client.login('tester', 'pw');
+    expect((await err(client.changeWalletWatchlist('add', 'x'))).code).toBe('WATCHLIST_FULL');
   });
 });

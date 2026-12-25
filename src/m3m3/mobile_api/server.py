@@ -21,6 +21,9 @@ from ..dashboard.read_model_v1 import (
 from .auth import AuthError, AuthService, StateError
 from .ratelimit import SlidingWindowLimiter
 from .sanitize import PathSanitizer
+from . import v1_views
+from ..wallet_view.reader_v1 import read_wallet_view
+from ..wallet_view.watchlist_v1 import WatchlistError, change_watchlist, validate_change
 from .updates import MAX_VERSION_CODE, PACKAGE, UPDATE_SCHEMA, UpdateStore
 
 MAX_BODY = 4 * 1024
@@ -49,6 +52,14 @@ CAPABILITIES = {
     "providers": "READ_ONLY", "activity": "READ_ONLY", "tokens": "READ_ONLY",
     "watchlist": "UNAVAILABLE", "alerts": "UNAVAILABLE", "token_lab": "UNAVAILABLE",
     "android_updates": "READ_ONLY", "execution": "DISABLED",
+    # V1 provenance campaigns (Solana scope). Legacy runs answer 404 V1_ONLY on these.
+    "admissions": "READ_ONLY", "candidate_register": "READ_ONLY", "outcome_reference": "READ_ONLY",
+    "cycle_profile": "READ_ONLY", "admission_profile": "READ_ONLY", "reference_coverage": "READ_ONLY",
+    "replay_evidence": "READ_ONLY",
+    # The owner's wallets bound to the GMGN API key: last snapshot written by wallet_view.collector_v1.
+    "wallet": "READ_ONLY",
+    # The only non-auth write: the list of public addresses shown in the Wallet tab (never keys, never funds).
+    "wallet_watchlist": "LOCAL_LIST",
 }
 SECURITY_HEADERS = {
     "Cache-Control": "no-store", "Pragma": "no-cache",
@@ -68,9 +79,19 @@ ROUTES: dict[str, tuple[str, str, str | None]] = {
     "/api/v1/providers": ("GET", "data", "providers"),
     "/api/v1/activity": ("GET", "data", "activity"),
     "/api/v1/tokens": ("GET", "data", "tokens"),
+    "/api/v1/admissions": ("GET", "data", "admissions"),
+    "/api/v1/candidate-register": ("GET", "data", "candidate_register"),
+    "/api/v1/outcome-reference": ("GET", "data", "outcome_reference"),
+    "/api/v1/cycle-profile": ("GET", "data", "cycle_profile"),
+    "/api/v1/admission-profile": ("GET", "data", "admission_profile"),
+    "/api/v1/reference-coverage": ("GET", "data", "reference_coverage"),
+    "/api/v1/replay-evidence": ("GET", "data", "replay_evidence"),
+    "/api/v1/wallet": ("GET", "data", "wallet"),
+    "/api/v1/wallet/watchlist": ("POST", "data", "wallet_watchlist"),
     "/api/v1/mobile/android/update": ("GET", "data", "android_update"),
 }
 UPDATE_PATH = "/api/v1/mobile/android/update"
+WATCHLIST_PATH = "/api/v1/wallet/watchlist"
 APK_PREFIX = "/api/v1/mobile/android/apk/"
 _APK_CODE_RE = re.compile(r"^[1-9][0-9]{0,7}$")
 _VERSION_PARAM_RE = re.compile(r"^[0-9]{1,10}$")
@@ -114,7 +135,14 @@ class DownloadGate:
             else:
                 self._by_session.pop(session_id, None)
 
-LIMITS = {"activity": (200, 500), "tokens": (50, 200)}
+LIMITS = {"activity": (200, 500), "tokens": (50, 200), "admissions": (20, 100)}
+V1_ENDPOINTS = frozenset({
+    "admissions", "candidate_register", "outcome_reference", "cycle_profile",
+    "admission_profile", "reference_coverage", "replay_evidence",
+})
+MAX_ADMISSION_OFFSET = 10_000
+_OFFSET_RE = re.compile(r"^[0-9]{1,5}$")
+_STATE_VALUES = ("launch_curve", "curve", "dex", "unknown")
 TOKEN_PREFIX = "/api/v1/tokens/"
 MAX_TOKEN_ID = 256
 _LIMIT_RE = re.compile(r"^[0-9]{1,4}$")
@@ -304,10 +332,18 @@ def create_handler(
 
         def _json_body(self) -> dict[str, Any] | None:
             """Return the parsed JSON object body, or answer an error and return None."""
+            body, failure = self._read_json()
+            if failure is not None:
+                self._error(*failure); return None
+            return body
+
+        def _read_json(self) -> tuple[dict[str, Any] | None, tuple[int, str] | None]:
+            """Read (bounded) and parse the JSON object body without answering: (body, None) or
+            (None, (status, code)). Lets a route authenticate before it reports a body problem."""
             if self.headers.get("Transfer-Encoding"):
                 self.close_connection = True
                 self._unread_body = True
-                self._error(400, "INVALID_BODY"); return None
+                return None, (400, "INVALID_BODY")
             raw_length = self.headers.get("Content-Length")
             try:
                 length = int(raw_length) if raw_length is not None else -1
@@ -316,7 +352,7 @@ def create_handler(
             if length < 0:
                 self.close_connection = True
                 self._unread_body = True
-                self._error(411, "LENGTH_REQUIRED"); return None
+                return None, (411, "LENGTH_REQUIRED")
             if length > MAX_BODY:
                 self.close_connection = True
                 if length <= SMALL_DRAIN_CAP:
@@ -325,23 +361,23 @@ def create_handler(
                 else:
                     self._unread_body = True
                 self._request_read_done()
-                self._error(413, "BODY_TOO_LARGE"); return None
+                return None, (413, "BODY_TOO_LARGE")
             self._consumed = True
             raw = self.rfile.read(length)
             self._request_read_done()
             if len(raw) < length:
                 self.close_connection = True
-                self._error(408, "REQUEST_TIMEOUT"); return None
+                return None, (408, "REQUEST_TIMEOUT")
             content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
             if content_type != "application/json":
-                self._error(415, "JSON_REQUIRED"); return None
+                return None, (415, "JSON_REQUIRED")
             try:
                 body = json.loads(raw.decode("utf-8"))
-            except (UnicodeDecodeError, ValueError):
-                self._error(400, "INVALID_JSON"); return None
+            except (UnicodeDecodeError, ValueError, RecursionError):  # deeply nested JSON is invalid too
+                return None, (400, "INVALID_JSON")
             if not isinstance(body, dict):
-                self._error(400, "INVALID_JSON"); return None
-            return body
+                return None, (400, "INVALID_JSON")
+            return body, None
 
         def _bearer(self) -> str | None:
             header = self.headers.get("Authorization", "")
@@ -416,7 +452,13 @@ def create_handler(
                     return self._error(400, "INVALID_REQUEST")
                 return self._send(200, auth.refresh(refresh_token, self._ip))
             # authenticated routes
-            if method == "POST":
+            watch_body: dict[str, Any] | None = None
+            watch_failure: tuple[int, str] | None = None
+            if path == WATCHLIST_PATH:
+                # Read now (bounded by MAX_BODY) to keep the connection in sync; any body problem is
+                # reported only after authentication and the rate limiters, like every other request.
+                watch_body, watch_failure = self._read_json()
+            elif method == "POST":
                 self._drain()
             identity = auth.authenticate(self._bearer())
             if identity is None:
@@ -435,7 +477,53 @@ def create_handler(
                 return self._android_update(session_id, username, parsed.query)
             if apk_version is not None:
                 return self._android_apk(session_id, username, apk_version)
+            if path == WATCHLIST_PATH:
+                return self._wallet_watchlist(session_id, username, watch_body, watch_failure)
+            if path == "/api/v1/wallet":
+                return self._wallet_view(username)
             self._data(path, parsed.query, is_token_route)
+
+        def _wallet_view(self, username: str) -> None:
+            # Not run-scoped. Reads the collector's last snapshot; never calls a provider.
+            root = getattr(read_model, "repository_root", None)
+            if root is None:  # fixture/demo read models have no repository
+                return self._send(200, {"status": "UNAVAILABLE", "reason": "NOT_COLLECTED", "read_only": True, "watchlist": []})
+            return self._send(200, sanitizer.clean(read_wallet_view(root, username)))
+
+        def _wallet_watchlist(self, session_id: str, username: str, body: dict[str, Any] | None,
+                              failure: tuple[int, str] | None) -> None:
+            if failure is not None or body is None:
+                status, code = failure or (400, "INVALID_JSON")
+                auth.audit("wallet_watchlist_rejected", username=username, ip=self._ip,
+                           session_id=session_id, reason=code)
+                return self._error(status, code)
+            root = getattr(read_model, "repository_root", None)
+            if root is None:
+                return self._error(409, "NO_REPOSITORY")
+            try:
+                action, address = validate_change(body.get("action"), body.get("address"))
+            except WatchlistError as exc:
+                auth.audit("wallet_watchlist_rejected", username=username, ip=self._ip,
+                           session_id=session_id, reason=exc.code)
+                return self._error(400, exc.code)
+            # Audit the accepted request before the change: if the audit log cannot be written the
+            # request fails (503) with the list unchanged, so no change is ever made without a record.
+            auth.audit("wallet_watchlist_" + action + "_requested", username=username, ip=self._ip,
+                       session_id=session_id)
+            try:
+                updated = change_watchlist(root, username, action, address)
+            except WatchlistError as exc:
+                auth.audit("wallet_watchlist_rejected", username=username, ip=self._ip,
+                           session_id=session_id, reason=exc.code)
+                if exc.code in ("WATCHLIST_BUSY", "WATCHLIST_UNREADABLE"):
+                    return self._error(503, exc.code, {"Retry-After": "1"})
+                return self._error(400, exc.code)
+            try:
+                auth.audit("wallet_watchlist_" + action, username=username, ip=self._ip, session_id=session_id,
+                           fields={"count": len(updated)})
+            except OSError:
+                pass  # the request was already recorded; the change itself succeeded
+            return self._send(200, {"status": "OK", "watchlist": updated})
 
         # ---- Android self-update ----
         def _android_update(self, session_id: str, username: str, query_string: str) -> None:
@@ -582,6 +670,8 @@ def create_handler(
                 return self._send(200, sanitizer.clean(token))
             endpoint = ROUTES[path][2]
             kwargs: dict[str, Any] = {}
+            if endpoint in V1_ENDPOINTS:
+                return self._v1_data(selected, endpoint, query)
             if endpoint in LIMITS:
                 default, maximum = LIMITS[endpoint]
                 raw = query.get("limit", [str(default)])
@@ -589,6 +679,42 @@ def create_handler(
                     return self._error(400, "INVALID_LIMIT")
                 kwargs["limit"] = int(raw[0])
             self._model_call(selected, endpoint, endpoint, kwargs)
+
+        def _v1_data(self, selected: Any, endpoint: str, query: dict[str, list[str]]) -> None:
+            """V1 provenance routes: read-only, Solana scope, 404 V1_ONLY for legacy runs."""
+            if not getattr(selected, "is_provenance_v1", False):
+                return self._error(404, "V1_ONLY")
+            if endpoint == "admissions":
+                limit_default, limit_max = LIMITS["admissions"]
+                raw = query.get("limit", [str(limit_default)])
+                if len(raw) != 1 or not _LIMIT_RE.fullmatch(raw[0]) or not 1 <= int(raw[0]) <= limit_max:
+                    return self._error(400, "INVALID_LIMIT")
+                raw_offset = query.get("offset", ["0"])
+                if (len(raw_offset) != 1 or not _OFFSET_RE.fullmatch(raw_offset[0])
+                        or int(raw_offset[0]) > MAX_ADMISSION_OFFSET):
+                    return self._error(400, "INVALID_OFFSET")
+                raw_state = query.get("state", [None])
+                state = raw_state[0]
+                if len(raw_state) != 1 or (state is not None and state not in _STATE_VALUES):
+                    return self._error(400, "INVALID_STATE")
+                if state == "curve":
+                    state = "launch_curve"
+                payload = selected.admissions(
+                    limit=int(raw[0]), offset=int(raw_offset[0]), chain="solana", state=state,
+                )
+                validate_dashboard_payload_v1("admissions", payload)
+                return self._send(200, sanitizer.clean(v1_views.solana_admissions(payload)))
+            if endpoint == "admission_profile":
+                return self._send(200, sanitizer.clean(v1_views.admission_profile(selected)))
+            if endpoint == "reference_coverage":
+                return self._send(200, sanitizer.clean(v1_views.reference_coverage(selected)))
+            if endpoint == "replay_evidence":
+                return self._send(200, sanitizer.clean(v1_views.replay_evidence(selected)))
+            payload = getattr(selected, endpoint)()
+            validate_dashboard_payload_v1(endpoint, payload)
+            if endpoint == "candidate_register":
+                payload = v1_views.solana_register(payload)
+            self._send(200, sanitizer.clean(payload))
 
         def _model_call(self, model: Any, method: str, endpoint: str, kwargs: dict[str, Any]) -> None:
             payload = getattr(model, method)(**kwargs)

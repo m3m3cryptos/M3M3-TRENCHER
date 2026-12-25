@@ -74,26 +74,40 @@ python -m m3m3.mobile_api.cli serve --mode fixture --host 127.0.0.1 --port 8766
 
 Open [API capabilities](http://127.0.0.1:8766/api/v1/capabilities) on the PC. Expect JSON. On port 8766, /api/v1/runs requires authentication and returns 401 without a session. The app signs in via /api/v1/auth/login.
 
-## 5. Connect Android over USB · terminal C
+## 5. Phone or emulator · terminal C
 
-If the app is installed, skip to USB forwarding. To build, use Node.js 22.13+ on the 22 line, npm, JDK 17 and Android Studio with SDK and Platform Tools. Configure ANDROID_HOME and add adb to PATH. Connect an arm64 device with USB debugging and authorize your PC. Use a development build for the native modules.
+If the app is installed, skip to the forwarding step. To build it, use Node.js 22.13+ on the 22 line, npm, JDK 17 and Android Studio with SDK and Platform Tools. Configure ANDROID_HOME and add adb to PATH. On Windows, clone the repository to a short path such as C:\dev\trencher.
+
+**Choose the target.** The app is built for one processor type at a time.
+
+- **Phone (arm64)**. Turn on USB debugging, connect it and authorize your PC. No variable is needed.
+- **Emulator on a Windows or Linux PC (x86_64)**. In Android Studio open Device Manager, create a device with an x86_64 image of Android 14 and start it. Then set the variable in terminal C.
+  - PowerShell: `$env:M3M3_ABIS = "x86_64"`
+  - Linux: `export M3M3_ABIS=x86_64`
+- **Emulator on an ARM computer**. It uses arm64, like a phone. No variable is needed.
+
+Build and install. The first build can take more than half an hour. On Windows write `.\gradlew.bat` instead of `./gradlew`.
 
 ```sh
 adb devices
 cd apps/mobile
 npm ci
-npm run typecheck
-npm run android
+npx expo prebuild --platform android --clean
+cd android
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Leave Metro running when Expo starts it. In another PC terminal, with a single authorized device connected, set up USB forwarding.
+This APK is signed with a debug key and is only for your own tests. If Android reports INSTALL_FAILED_NO_MATCHING_ABIS, it was built for the other target: check the variable and repeat from `npx expo prebuild`.
+
+With a single device connected, forward the port. It works the same on a phone and on an emulator.
 
 ```sh
 adb reverse tcp:8766 tcp:8766
 adb reverse --list
 ```
 
-In the app enter **127.0.0.1:8766** as Server, without http:// or a path. Turn SSL off only for this local USB test. Sign in as **demo** with your password. Forwarding connects the device to the PC without exposing a network listener. If Metro uses port 8081 and cannot connect, try `adb reverse tcp:8081 tcp:8081`.
+In the app enter **127.0.0.1:8766** as Server, without http:// or a path. Turn SSL off only for this local test. Sign in as **demo** with your password. Forwarding connects the device to the PC without exposing a network listener.
 
 For a private network, go back to terminal B, in the **repository root** (not apps/mobile), with the environment active. Stop the test server with Ctrl+C. Users live in `config/local/mobile_api/` under the folder where you run the command, so from another folder your user would not exist. Use a specific server address and TLS with a matching certificate trusted by Android. Keep the certificate key outside the repository. Replace the sample values. In the app enter the name covered by the certificate and turn SSL on. Restrict firewall access. Keep the dashboard private and do not forward internet ports.
 
@@ -103,12 +117,15 @@ python -m m3m3.mobile_api.cli serve --mode fixture --host 192.0.2.10 --port 8766
 
 ## 6. Read existing campaigns
 
-Stop each demo with Ctrl+C. Replace RUN_ID with an existing run in this root. Run each line in its own terminal. Omit --run-id to use default selection. A fresh clone contains no private runs. These commands do not start a campaign.
+Stop each demo with Ctrl+C. Replace RUN_ID with an existing run in this root. A fresh clone contains no private runs. This does not start a campaign.
+
+The dashboard and the Android API always run together, on the same root and run, so the app shows what the dashboard shows. Start both with the launcher in one terminal. It refuses busy ports, checks that both answer, and stops both if either fails or exits. Ctrl+C or closing its window stops both. `--state-dir` (an absolute path, never inside `data/`) keeps the API users, sessions and published APKs; pass the same `--state-dir` to every `mobile_api.cli` command.
 
 ```sh
-python -m m3m3.dashboard.server --mode real --repository-root . --run-id RUN_ID --host 127.0.0.1 --port 8765
-python -m m3m3.mobile_api.cli serve --mode real --repository-root . --run-id RUN_ID --host 127.0.0.1 --port 8766
+python -m m3m3.mobile_api.launcher_v1 --repository-root . --run-id RUN_ID --state-dir "$PWD/config/local/mobile_api" --api-host 127.0.0.1
 ```
+
+On Windows use `--state-dir "$PWD\config\local\mobile_api"`. Add `--tls-cert`/`--tls-key` to serve the API with TLS on a private network.
 
 ## 7. Administration and troubleshooting
 
@@ -120,7 +137,7 @@ python -m m3m3.mobile_api.cli sessions list
 python -m m3m3.campaign.prospective_calibration_campaign_v1 --help
 ```
 
-To change the password run `python -m m3m3.mobile_api.cli user passwd demo`. Stop servers and Metro with Ctrl+C. Remove forwarding with `adb reverse --remove tcp:8766` and turn off USB debugging when finished.
+To change the password run `python -m m3m3.mobile_api.cli user passwd demo`. Stop servers with Ctrl+C. Remove forwarding with `adb reverse --remove tcp:8766` and turn off USB debugging when finished.
 
 - **Missing module**. Check `python -m pip --version` and the .venv path.
 - **No packages found**. Check index access and Python version. Use a short Windows path.

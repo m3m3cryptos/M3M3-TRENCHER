@@ -11,6 +11,12 @@ import type { ConnectionProfile } from './profile';
  *
  * Fail closed: anything unexpected ends in a state that blocks data access, and
  * INSTANCE_MISMATCH only leaves through an explicit TRUST_NEW_INSTANCE or LOGOUT.
+ *
+ * Network loss never ends a session. When the app starts with a stored session (`restoring`), a failed
+ * probe or refresh (transport, BUSY, RATE_LIMITED, 5xx) lands in OFFLINE/DEGRADED with `from: 'ONLINE'`:
+ * the user stays inside the app (signed in, data marked OFFLINE/STALE). `instance` is null until the
+ * instance has been verified; the controller refuses requests in that state. Only an authentication
+ * failure (the refresh token is rejected) ends the session, in SESSION_EXPIRED.
  */
 
 export interface InstanceInfo {
@@ -30,8 +36,8 @@ export interface Failure {
 
 export type ConnectionState =
   | { status: 'UNCONFIGURED'; profile: ConnectionProfile | null; notice: 'LOGGED_OUT' | 'INSTANCE_TRUSTED' | null }
-  | { status: 'VERIFYING_INSTANCE'; profile: ConnectionProfile }
-  | { status: 'AUTHENTICATING'; profile: ConnectionProfile; instance: InstanceInfo }
+  | { status: 'VERIFYING_INSTANCE'; profile: ConnectionProfile; restoring?: true }
+  | { status: 'AUTHENTICATING'; profile: ConnectionProfile; instance: InstanceInfo; restoring?: true }
   | { status: 'ONLINE'; profile: ConnectionProfile; instance: InstanceInfo; lastOkAt: number }
   | {
       status: 'DEGRADED';
@@ -57,7 +63,8 @@ export type ConnectionState =
 export type ConnectionStatus = ConnectionState['status'];
 
 export type ConnectionEvent =
-  | { type: 'START'; profile: ConnectionProfile | null }
+  /** `restoring`: a refresh token is stored, so a failure to reach the server must not end the session. */
+  | { type: 'START'; profile: ConnectionProfile | null; restoring?: boolean }
   | { type: 'CONNECT'; profile: ConnectionProfile }
   | { type: 'CAPABILITIES_OK'; capabilities: Capabilities; at: number }
   | { type: 'CAPABILITIES_FAILED'; error: Failure }
@@ -101,6 +108,9 @@ const CALLER_ERROR_CODES: ReadonlySet<ApiErrorCode> = new Set<ApiErrorCode>([
   'INVALID_RUN_ID',
   'RUN_NOT_FOUND',
   'INVALID_LIMIT',
+  'INVALID_OFFSET',
+  'INVALID_STATE',
+  'V1_ONLY',
   'TOKEN_NOT_FOUND',
   'NOT_FOUND',
   'INVALID_REQUEST',
@@ -133,6 +143,11 @@ export function isSignedIn(state: ConnectionState): boolean {
 /** States that stop everything until the user acts. */
 export function isBlocked(state: ConnectionState): boolean {
   return state.status === 'INSTANCE_MISMATCH' || state.status === 'INCOMPATIBLE' || state.status === 'SESSION_EXPIRED';
+}
+
+/** Signed in, but the instance has not been verified yet (restored session while the server was unreachable). */
+export function isUnverified(state: ConnectionState): boolean {
+  return (state.status === 'DEGRADED' || state.status === 'OFFLINE') && state.from === 'ONLINE' && state.instance === null;
 }
 
 export function lastOkAtOf(state: ConnectionState): number | null {
@@ -212,7 +227,7 @@ export function reduce(state: ConnectionState, event: ConnectionEvent): Connecti
     case 'START':
       if (state.status !== 'UNCONFIGURED') return state;
       return event.profile
-        ? { status: 'VERIFYING_INSTANCE', profile: event.profile }
+        ? { status: 'VERIFYING_INSTANCE', profile: event.profile, ...(event.restoring ? { restoring: true as const } : {}) }
         : { status: 'UNCONFIGURED', profile: null, notice: null };
 
     case 'CONNECT':
@@ -246,6 +261,8 @@ export function reduce(state: ConnectionState, event: ConnectionEvent): Connecti
       if (error.code === 'INVALID_RESPONSE') {
         return { status: 'INCOMPATIBLE', profile: state.profile, reason: 'INVALID_RESPONSE', instance: state.instance };
       }
+      // Restoring a stored session: the server is unreachable or busy, not rejecting us. Keep the session.
+      if (state.restoring) return degrade(state, state.profile, 'ONLINE', error);
       // LOGIN_LOCKED, RATE_LIMITED, BUSY, transport, 5xx ...: back off; the user re-submits.
       return degrade(state, state.profile, 'AUTHENTICATING', error);
     }
@@ -315,7 +332,10 @@ function onCapabilities(state: ConnectionState, capabilities: Capabilities, at: 
   if (stage === 'ONLINE') {
     return { status: 'ONLINE', profile, instance, lastOkAt: at };
   }
-  return { status: 'AUTHENTICATING', profile, instance };
+  return {
+    status: 'AUTHENTICATING', profile, instance,
+    ...(state.status === 'VERIFYING_INSTANCE' && state.restoring ? { restoring: true as const } : {}),
+  };
 }
 
 function onCapabilitiesFailed(state: ConnectionState, error: Failure): ConnectionState {
@@ -328,5 +348,7 @@ function onCapabilitiesFailed(state: ConnectionState, error: Failure): Connectio
   if (error.code === 'NOT_FOUND' || error.code === 'METHOD_NOT_ALLOWED' || error.code === 'INVALID_RESPONSE') {
     return { status: 'INCOMPATIBLE', profile, reason: 'NOT_M3M3', instance: instanceOf(state) };
   }
+  // Restoring a stored session at startup: network loss keeps the user signed in (see the header).
+  if (state.status === 'VERIFYING_INSTANCE' && state.restoring) return degrade(state, profile, 'ONLINE', error);
   return degrade(state, profile, stage, error);
 }

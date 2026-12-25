@@ -4,6 +4,7 @@ import { allowedLogoUrl } from './logo';
 import { formatScalar } from './format';
 import type {
   ActivityView,
+  AdmissionMarketView,
   ComponentHealthView,
   CoverageRow,
   EventView,
@@ -33,9 +34,21 @@ import { toRunState } from './status';
 
 type Rec = Record<string, unknown>;
 
-const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const str = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
+export const str = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
+
+/**
+ * A server verdict field. Absent means "not reported" (null). A field that is present (JSON null included) but not a
+ * non-blank string is damage, never absence: it becomes INVALID_VALUE, which is not PASS and disagrees with any
+ * other copy, so a damaged second copy can never be dropped before the two copies are compared.
+ */
+export const INVALID_VALUE = 'INVALID_VALUE';
+export const verdict = (record: Record<string, unknown>, key: string): string | null => {
+  // The server omits the field when there is no certification; it never sends null. A present null is damage.
+  if (!(key in record) || record[key] === undefined) return null;
+  return str(record[key]) ?? INVALID_VALUE;
+};
 
 export const num = (value: unknown): number | null => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -43,11 +56,11 @@ export const num = (value: unknown): number | null => {
   return null;
 };
 
-const bool = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null);
+export const bool = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null);
 
-const arr = (value: unknown): unknown[] | null => (Array.isArray(value) ? value : null);
+export const arr = (value: unknown): unknown[] | null => (Array.isArray(value) ? value : null);
 
-function strList(value: unknown): string[] | null {
+export function strList(value: unknown): string[] | null {
   const list = arr(value);
   if (list === null) return null;
   return list.filter((v): v is string | number => typeof v === 'string' || typeof v === 'number').map(String);
@@ -60,7 +73,7 @@ function joined(value: unknown): string | null {
   return list !== null && list.length > 0 ? list.join(', ') : null;
 }
 
-function object(raw: unknown): Rec {
+export function object(raw: unknown): Rec {
   if (!isRec(raw)) throw new ApiError('INVALID_RESPONSE', { message: 'payload is not an object' });
   return raw;
 }
@@ -157,8 +170,49 @@ export function parseStatus(raw: unknown): StatusView {
   const counts = isRec(r.counts) ? r.counts : {};
   const frontier = isRec(r.frontier) ? r.frontier : {};
   const components = arr(r.components);
+  const lifecycle = isRec(r.campaign_lifecycle) ? r.campaign_lifecycle : null;
+  const provenance = isRec(r.evidence_provenance) ? r.evidence_provenance : null;
+  const heads = provenance !== null && isRec(provenance.journal_heads) ? provenance.journal_heads : null;
+  const availability = isRec(r.counts_availability) ? r.counts_availability : null;
   return {
     runId: str(r.run_id),
+    isV1: lifecycle !== null,
+    chainScope: strList(r.chain_scope),
+    campaign:
+      lifecycle === null
+        ? null
+        : {
+            state: str(lifecycle.state),
+            classification: str(lifecycle.classification),
+            finalizationStatus: str(lifecycle.finalization_status),
+            admissionClosed: bool(lifecycle.admission_closed),
+            reasonCodes: strList(lifecycle.reason_codes),
+            updatedAt: str(lifecycle.updated_at_utc),
+            certificationVerdict: verdict(lifecycle, 'certification_verdict'),
+          },
+    certificationVerdict: verdict(r, 'certification_verdict'),
+    independentReplay: verdict(r, 'independent_replay'),
+    certificationSummary: str(r.certification_summary),
+    certificationCause: str(r.certification_cause),
+    provenance:
+      provenance === null
+        ? null
+        : {
+            lastPrefixStatus: str(provenance.last_prefix_status),
+            journalHeads:
+              heads === null
+                ? null
+                : Object.entries(heads).map(([owner, head]) => ({
+                    owner,
+                    sequence: isRec(head) ? num(head.sequence) : null,
+                    hasDigest: isRec(head) && str(head.digest) !== null,
+                  })),
+          },
+    runClassificationReasons: strList(r.run_classification_reasons),
+    countsAvailability:
+      availability === null
+        ? null
+        : Object.fromEntries(Object.entries(availability).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))),
     runState: typeof r.run_status === 'string' ? toRunState(r.run_status) : null,
     systemStatus: str(r.system_status),
     runtimeState: str(r.runtime_state),
@@ -333,11 +387,34 @@ function parseMarket(value: unknown, holderFallback: number | null): MarketView 
     priceUsd: num(m.price_usd),
     liquidityUsd: num(m.liquidity_usd),
     marketCapUsd: num(m.market_cap_usd),
+    fdvUsd: num(m.fdv_usd),
+    fdvBasis: str(m.fdv_basis),
+    marketCapBasis: str(m.market_cap_basis),
+    liquidityBasis: str(m.liquidity_basis),
+    poolAgeSeconds: num(m.pool_age_seconds),
+    poolAddress: str(m.pool_address),
+    marketObservedAt: str(m.observed_at_utc),
     volume24hUsd: num(m.volume_24h_usd),
     holderCount: num(m.holder_count) ?? holderFallback,
     buyCount24h: num(m.buy_count_24h),
     sellCount24h: num(m.sell_count_24h),
     swapCount24h: num(m.swap_count_24h),
+  };
+}
+
+export function parseAdmissionMarket(value: unknown): AdmissionMarketView | null {
+  if (!isRec(value)) return null;
+  return {
+    fdvUsd: num(value.fdv_usd),
+    fdvBasis: str(value.fdv_basis),
+    marketCapUsd: num(value.market_cap_usd),
+    marketCapBasis: str(value.market_cap_basis),
+    liquidityUsd: num(value.main_pool_liquidity_usd),
+    liquidityBasis: str(value.liquidity_basis),
+    poolAgeSeconds: num(value.pool_age_seconds),
+    poolAddress: str(value.pool_address),
+    poolCreatedAt: str(value.pool_created_at),
+    sourceObservedAt: str(value.source_observed_at),
   };
 }
 
@@ -381,6 +458,7 @@ function parseTokenBase(r: Rec): TokenView | null {
     providers: strList(r.provider),
     componentStatuses: parseStatusMap(r.component_statuses),
     market: parseMarket(r.market, insights ? num(insights.holder_count) : null),
+    admissionMarket: parseAdmissionMarket(r.admission_market),
     insights: scalarEntries(insights),
     gmgnEnriched: bool(r.gmgn_enriched),
     fixtureSynthetic: r.fixture_synthetic === true,
@@ -402,6 +480,8 @@ export function parseTokens(raw: unknown): TokensView {
 
 function parsePanel(r: Rec): PanelView {
   return {
+    materializedAt: str(r.materialized_at) ?? str(r.last_update),
+    snapshotId: str(r.snapshot_id),
     status: str(r.status),
     evidenceStatus: str(r.evidence_status),
     score: num(r.score),

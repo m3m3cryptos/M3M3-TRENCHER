@@ -5,17 +5,29 @@ No Expo cloud, no EAS: the APK is built on a GitHub runner with Gradle and signe
 
 | Trigger | Result |
 |---|---|
-| push of tag `android-vX.Y.Z` | tsc + eslint + jest, then a signed APK and a GitHub Release with `m3m3-android-X.Y.Z.apk` + `.sha256`. **Fails if any signing secret is missing** (never falls back to the debug key). |
-| manual run (Actions -> Android release -> Run workflow) | same build, but only a workflow artifact (kept 14 days), no release. It never receives the signing secrets, so the file is named `m3m3-android-0.0.0-dev-UNSIGNED-debugkey.apk` (debug key, do not distribute). |
+| push of tag `android-vX.Y.Z` | tsc + eslint + jest, then two signed APKs (phone and emulator) and a GitHub Release with both and their `.sha256`. **Fails if any signing secret is missing** (never falls back to the debug key). |
+| manual run (Actions -> Android release -> Run workflow) | same build for the chosen *target*, but only a workflow artifact (kept 14 days), no release. It never receives the signing secrets, so the file name ends in `-UNSIGNED-debugkey.apk` (debug key, do not distribute). |
 
-**arm64-v8a only (from v0.2.1).** The APK contains native code for `arm64-v8a` only, which is every phone made in the last several years but **not** 32-bit
-ARM phones (`armeabi-v7a`) and not x86 emulators. This removes the other three ABIs' copies of Hermes, React Native, Skia and Reanimated: the APK is
-smaller than a four-ABI build would be (the exact size is printed in the workflow log as "APK size" and is not estimated here). The check is automatic: after the build the
-workflow lists `lib/` inside the APK and fails if `lib/arm64-v8a/` is missing or any other ABI is present. To run the app in an x86_64 emulator, prebuild locally with
-`M3M3_ABIS=arm64-v8a,x86_64` (never in the release workflow). How it is wired is in "How signing is wired" below.
+**One ABI per APK.** Every release has two files, built and signed the same way:
+
+| File | ABI | For |
+|---|---|---|
+| `m3m3-android-X.Y.Z.apk` | `arm64-v8a` | Phones (any 64-bit ARM phone; not 32-bit `armeabi-v7a`) and emulators on ARM computers |
+| `m3m3-android-X.Y.Z-emulator.apk` | `x86_64` | Android emulators on Windows and Linux PCs |
+
+Keeping them apart avoids shipping the emulator's native code to phones. After each build the workflow lists `lib/` inside the APK and fails if it holds
+anything but its own ABI. It then installs the emulator APK on a clean Android 14 x86_64 emulator and checks that the connection screen appears
+(`scripts/emulator-smoke.sh`; screenshot and logs in the `emulator-smoke` artifact). A release is published only if both builds and that check pass.
+A manual run builds one or both, as chosen in *target*.
+
+Publish only the phone file on your server: `publish-apk` and the in-app updater know no other. Update the app in an emulator by installing the new
+`-emulator` file by hand. For a local emulator build, set `M3M3_ABIS=x86_64` before `expo prebuild`. How it is wired is in "How signing is wired" below.
 
 Version rule: `android-vX.Y.Z` gives `versionName` X.Y.Z and `versionCode` = X*10000 + Y*100 + Z (so `android-v0.1.0` = 100, `android-v1.2.3` = 10203).
-Each part must be 0-99 without leading zeros; anything else fails the build. Manual builds use `0.0.0-dev` and the run number (max 9999).
+Each part must be 0-99 without leading zeros; anything else fails the build. The version being prepared is `apps/mobile/package.json` `version`:
+manual builds are named `X.Y.Z-dev.N` from it (N = run number; `versionCode` = release code * 10000 + N, max N 9999) and install as a separate
+app, **M3M3 DEV** (`com.m3m3.trencher.dev`), next to the release app. A tag build fails unless its `X.Y.Z` equals that `version`, so what was
+tested as `X.Y.Z-dev.N` is what is released as `X.Y.Z`: bump `package.json` when starting the next version.
 Tags are immutable in practice: never re-use a tag, bump the version instead (Android refuses to install a lower `versionCode`).
 
 ## 1. One-time: create the keystore
@@ -97,10 +109,11 @@ environment (or Gradle properties) at build time and uses it for `buildTypes.rel
 if any value is missing. No secret is ever written to a file. `android/` is generated and git-ignored; do not commit it.
 
 `plugins/withArm64Only.js` (an Expo config plugin) does two things to the generated project, so local and CI builds agree and editing the workflow cannot silently
-bring the other ABIs back: it sets `reactNativeArchitectures=arm64-v8a` in `android/gradle.properties` (React Native, Hermes, Reanimated, Worklets, Skia and the
+mix ABIs: for a phone build (the default) it sets `reactNativeArchitectures=arm64-v8a` in `android/gradle.properties` (React Native, Hermes, Reanimated, Worklets, Skia and the
 Expo modules then compile for that ABI only; `-PreactNativeArchitectures=...` on the Gradle command line would still override it) and adds
 `ndk { abiFilters 'arm64-v8a' }` to the app's `defaultConfig`, which also drops the prebuilt libraries of other ABIs that third-party AARs ship. A plugin was chosen over a
 workflow-only `-P` flag because it covers local builds too and keeps a single source of truth; the post-build APK check is what proves the result.
+`M3M3_ABIS` replaces that ABI in both places; the workflow sets it to `x86_64` for the emulator APK.
 
 Local test of the version logic: `node scripts/version-from-tag.js --tag android-v1.2.3`.
 

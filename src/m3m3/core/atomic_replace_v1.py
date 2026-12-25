@@ -11,6 +11,10 @@ the helper never falls back to a non-atomic write and never swallows it.
 
 A ``PermissionError`` without one of those ``winerror`` codes (every POSIX
 error) is a real permission problem and is raised immediately.
+
+The other side of the same race has two more helpers. A reader that opens the
+target while it is being replaced, and an owner that deletes a file while
+another process reads it, are denied for the same few milliseconds.
 """
 
 from __future__ import annotations
@@ -19,13 +23,16 @@ import math
 import os
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Callable, TypeVar
+
+T = TypeVar("T")
 
 # 5 = ERROR_ACCESS_DENIED, 32 = ERROR_SHARING_VIOLATION, 33 = ERROR_LOCK_VIOLATION
 RETRYABLE_WINERRORS = frozenset({5, 32, 33})
 DEFAULT_MAX_TOTAL_SECONDS = 10.0
 DEFAULT_INITIAL_DELAY_SECONDS = 0.02
 DEFAULT_MAX_DELAY_SECONDS = 0.5
+READ_MAX_TOTAL_SECONDS = 2.0
 
 
 def _is_sharing_violation(exc: PermissionError) -> bool:
@@ -73,4 +80,34 @@ def replace_with_retry(
             delay = min(delay * 2, max_delay_seconds)
 
 
-__all__ = ["replace_with_retry", "RETRYABLE_WINERRORS"]
+def _retry_while_shared(operation: Callable[[], T], transient: Callable[[PermissionError], bool],
+                        max_total_seconds: float) -> T:
+    deadline = time.monotonic() + max_total_seconds
+    delay = DEFAULT_INITIAL_DELAY_SECONDS
+    while True:
+        try:
+            return operation()
+        except PermissionError as exc:
+            remaining = deadline - time.monotonic()
+            if not transient(exc) or remaining <= 0:
+                raise
+            time.sleep(min(delay, DEFAULT_MAX_DELAY_SECONDS, remaining))
+            delay *= 2
+
+
+def read_text_with_retry(path: Path, *, max_total_seconds: float = READ_MAX_TOTAL_SECONDS) -> str:
+    """Read UTF-8 text another process may be replacing right now.
+
+    ``open`` goes through the C runtime, which reports only ``errno`` 13 and
+    no ``winerror``. Every denied read on Windows is therefore retried, under
+    a shorter limit, and then raised unchanged.
+    """
+    return _retry_while_shared(lambda: path.read_text(encoding="utf-8"), lambda _: os.name == "nt", max_total_seconds)
+
+
+def unlink_with_retry(path: Path, *, max_total_seconds: float = DEFAULT_MAX_TOTAL_SECONDS) -> None:
+    """Delete a file another process may be reading; a missing file is fine."""
+    _retry_while_shared(lambda: path.unlink(missing_ok=True), _is_sharing_violation, max_total_seconds)
+
+
+__all__ = ["read_text_with_retry", "replace_with_retry", "unlink_with_retry", "RETRYABLE_WINERRORS"]

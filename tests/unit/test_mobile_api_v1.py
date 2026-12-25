@@ -584,6 +584,51 @@ def test_cli_user_and_session_management(tmp_path, monkeypatch, capsys):
     assert cli.main(["user", "add", "dave", *root]) == 1
 
 
+def test_cli_state_dir_keeps_users_apart_from_the_served_root(tmp_path, monkeypatch, capsys):
+    """--state-dir: the API serves the dashboard's campaign root and keeps its own state elsewhere."""
+    answers = iter(["a long enough password", "a long enough password"])
+    monkeypatch.setattr(cli.getpass, "getpass", lambda prompt="": next(answers))
+    campaigns, state = tmp_path / "campaigns", tmp_path / "state"
+    campaigns.mkdir()
+    args = ["--repository-root", str(campaigns), "--state-dir", str(state)]
+    assert cli.main(["user", "add", "carol", *args]) == 0
+    assert (state / "users.json").exists() or any(state.iterdir())
+    assert not (campaigns / "config").exists()  # nothing written into the served root
+    assert cli.main(["user", "list", *args]) == 0
+    assert "carol\tactive" in capsys.readouterr().out
+    # the same state is found from any served root
+    assert cli.main(["user", "list", "--repository-root", str(tmp_path / "elsewhere"), "--state-dir", str(state)]) == 0
+    assert "carol" in capsys.readouterr().out
+    # without --state-dir nothing changes: <root>/config/local/mobile_api
+    assert cli.resolve_state_dir(campaigns, None) == state_dir_for(campaigns)
+
+
+@pytest.mark.parametrize("inside", ["data", "data/shadow/x"])
+def test_cli_state_dir_never_inside_campaign_data(tmp_path, capsys, inside):
+    args = ["--repository-root", str(tmp_path), "--state-dir", str(tmp_path / inside)]
+    assert cli.main(["user", "list", *args]) == 1
+    assert "data/" in capsys.readouterr().err
+    assert not (tmp_path / inside).exists()
+
+
+def test_cli_serve_sanitizes_the_state_dir_too(tmp_path, monkeypatch):
+    seen = {}
+
+    class Stub:
+        server_port = 4242
+        def serve_forever(self): pass
+        def server_close(self): pass
+
+    def fake(model, auth, host, port, **kwargs):
+        seen["sanitizer"] = kwargs["sanitizer"]
+        return Stub()
+    monkeypatch.setattr(cli, "make_server", fake)
+    state = tmp_path / "state-somewhere"
+    assert cli.main(["serve", "--mode", "fixture", "--repository-root", str(tmp_path / "root"),
+                     "--state-dir", str(state), "--port", "0"]) == 0
+    assert seen["sanitizer"].clean({"p": str(state / "updates" / "x.apk")}) != {"p": str(state / "updates" / "x.apk")}
+
+
 def test_cli_serve_fixture_prints_instance(tmp_path, monkeypatch, capsys):
     served = {}
 
@@ -1276,3 +1321,60 @@ def test_null_counts_pass_through_unchanged(tmp_path):
     assert body["counts"]["pending"] == 0
     assert body["counts_availability"]["market_observations"] == "UNAVAILABLE"
     assert body["counts_availability"]["pending"] == "AVAILABLE"
+
+
+def test_state_dir_aliases_of_data_are_refused(tmp_path):
+    """PR #77 second review: a junction/symlink alias of data/ and the default path are checked too."""
+    root = tmp_path / "root"
+    (root / "data").mkdir(parents=True)
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(root / "data", target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(cli.StateError):
+        cli.resolve_state_dir(root, alias / "state")
+    # the default <root>/config/local/mobile_api linked into data/ is refused as well
+    (root / "config" / "local").mkdir(parents=True)
+    (root / "config" / "local" / "mobile_api").symlink_to(root / "data", target_is_directory=True)
+    with pytest.raises(cli.StateError):
+        cli.resolve_state_dir(root, None)
+
+
+def test_state_dir_with_spaces_is_allowed_and_redacted(tmp_path):
+    state = tmp_path / "My State"
+    assert cli.resolve_state_dir(tmp_path / "root", state) == state.resolve()
+    from m3m3.mobile_api.sanitize import PathSanitizer
+    cleaned = PathSanitizer([state]).clean({"p": str(state / "updates" / "Private Build" / "x.apk")})
+    assert "Build" not in cleaned["p"] and "x.apk" not in cleaned["p"]
+
+
+def test_state_dir_inside_a_linked_data_subfolder_is_refused(tmp_path):
+    """Independent audit: data/shadow linked to another disk is campaign data too."""
+    root = tmp_path / "root"
+    (root / "data").mkdir(parents=True)
+    elsewhere = tmp_path / "other-disk-shadow"
+    elsewhere.mkdir()
+    try:
+        (root / "data" / "shadow").symlink_to(elsewhere, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(cli.StateError):
+        cli.resolve_state_dir(root, elsewhere / "state")
+    assert cli.resolve_state_dir(root, tmp_path / "state") == (tmp_path / "state").resolve()
+
+
+def test_state_dir_inside_a_deeper_linked_data_folder_or_with_a_loop(tmp_path):
+    """Second audit: links deeper in data/ count; a link loop never crashes the CLI."""
+    root = tmp_path / "root"
+    (root / "data" / "shadow").mkdir(parents=True)
+    elsewhere = tmp_path / "other-disk-campaign"
+    elsewhere.mkdir()
+    try:
+        (root / "data" / "shadow" / "calibration_campaign").symlink_to(elsewhere, target_is_directory=True)
+        (root / "data" / "loop").symlink_to(root / "data" / "loop")
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(cli.StateError):
+        cli.resolve_state_dir(root, elsewhere / "state")
+    assert cli.resolve_state_dir(root, tmp_path / "state") == (tmp_path / "state").resolve()

@@ -74,26 +74,40 @@ python -m m3m3.mobile_api.cli serve --mode fixture --host 127.0.0.1 --port 8766
 
 Abre [capacidades de la API](http://127.0.0.1:8766/api/v1/capabilities) en el PC. Debe devolver JSON. En el puerto 8766, /api/v1/runs requiere autenticación y devuelve 401 sin sesión. La app inicia sesión en /api/v1/auth/login.
 
-## 5. Conectar Android por USB · terminal C
+## 5. Móvil o emulador · terminal C
 
-Si ya tienes instalada la app, pasa al bloque de conexión USB. Para compilarla usa Node.js 22.13+ de la rama 22, npm, JDK 17 y Android Studio con SDK y Platform Tools. Configura ANDROID_HOME y añade adb al PATH. Conecta un móvil arm64 con depuración USB y autoriza tu PC. El cliente usa módulos nativos. Usa una compilación de desarrollo en lugar de Expo Go.
+Si ya tienes instalada la app, pasa al reenvío del puerto. Para compilarla usa Node.js 22.13+ de la rama 22, npm, JDK 17 y Android Studio con SDK y Platform Tools. Configura ANDROID_HOME y añade adb al PATH. En Windows, clona el repositorio en una ruta corta, por ejemplo C:\dev\trencher.
+
+**Elige el destino.** La app se compila para un solo tipo de procesador cada vez.
+
+- **Móvil (arm64)**. Activa la depuración USB, conéctalo y autoriza tu PC. No hace falta ninguna variable.
+- **Emulador en un PC con Windows o Linux (x86_64)**. En Android Studio abre Device Manager, crea un dispositivo con una imagen x86_64 de Android 14 y arráncalo. Después define la variable en la terminal C.
+  - PowerShell: `$env:M3M3_ABIS = "x86_64"`
+  - Linux: `export M3M3_ABIS=x86_64`
+- **Emulador en un ordenador ARM**. Usa arm64, como un móvil. No hace falta ninguna variable.
+
+Compila e instala. La primera compilación puede tardar más de media hora. En Windows escribe `.\gradlew.bat` en lugar de `./gradlew`.
 
 ```sh
 adb devices
 cd apps/mobile
 npm ci
-npm run typecheck
-npm run android
+npx expo prebuild --platform android --clean
+cd android
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Cuando Expo inicie Metro deja esa terminal abierta. En otra terminal del PC, con un único dispositivo autorizado, ejecuta el bloque de conexión USB.
+Este APK lleva una clave de depuración y solo sirve para tus pruebas. Si Android responde INSTALL_FAILED_NO_MATCHING_ABIS, se compiló para el otro destino: revisa la variable y repite desde `npx expo prebuild`.
+
+Con un único dispositivo conectado, reenvía el puerto. Funciona igual en un móvil y en un emulador.
 
 ```sh
 adb reverse tcp:8766 tcp:8766
 adb reverse --list
 ```
 
-En la app escribe **127.0.0.1:8766** en Servidor, sin http:// ni rutas. Desactiva SSL solo para esta prueba local por USB. Usa el usuario **demo** y tu contraseña. El reenvío permite que el móvil llegue al PC sin abrir puertos en la red. Si Metro usa el puerto 8081 y no conecta, prueba `adb reverse tcp:8081 tcp:8081`.
+En la app escribe **127.0.0.1:8766** en Servidor, sin http:// ni rutas. Desactiva SSL solo para esta prueba local. Usa el usuario **demo** y tu contraseña. El reenvío permite que el móvil llegue al PC sin abrir puertos en la red.
 
 Para una red privada, vuelve a la terminal B, en la **raíz del repositorio** (no en apps/mobile) y con el entorno activado. Para el servidor de prueba con Ctrl+C. Los usuarios se guardan en `config/local/mobile_api/` dentro de la carpeta desde la que lanzas la orden, así que desde otra carpeta tu usuario no existiría. Usa una dirección concreta del servidor y TLS con un certificado válido para su nombre y de confianza para Android. Guarda la clave del certificado fuera del repositorio. Sustituye los valores de ejemplo. En la app escribe el nombre que cubre el certificado y activa SSL. Limita el acceso en el cortafuegos. No expongas el panel ni reenvíes puertos desde Internet.
 
@@ -103,12 +117,15 @@ python -m m3m3.mobile_api.cli serve --mode fixture --host 192.0.2.10 --port 8766
 
 ## 6. Leer campañas existentes
 
-Detén cada demo con Ctrl+C. Sustituye RUN_ID por el identificador de una campaña existente en esta raíz. Ejecuta cada línea en su propia terminal. Sin --run-id se usa la selección predeterminada. Un clon nuevo no contiene campañas privadas. Estas órdenes no arrancan una campaña.
+Detén cada demo con Ctrl+C. Sustituye RUN_ID por el identificador de una campaña existente en esta raíz. Un clon nuevo no contiene campañas privadas. Esto no arranca una campaña.
+
+El panel y la API Android funcionan siempre juntos, sobre la misma raíz y la misma campaña, para que la app muestre lo mismo que el panel. Arráncalos con el lanzador en una sola terminal. Rechaza puertos ocupados, comprueba que los dos responden y para los dos si uno falla o se cierra. Ctrl+C o cerrar su ventana para los dos. `--state-dir` (ruta absoluta, nunca dentro de `data/`) guarda los usuarios, las sesiones y los APK publicados de la API; usa el mismo `--state-dir` en cada orden de `mobile_api.cli`.
 
 ```sh
-python -m m3m3.dashboard.server --mode real --repository-root . --run-id RUN_ID --host 127.0.0.1 --port 8765
-python -m m3m3.mobile_api.cli serve --mode real --repository-root . --run-id RUN_ID --host 127.0.0.1 --port 8766
+python -m m3m3.mobile_api.launcher_v1 --repository-root . --run-id RUN_ID --state-dir "$PWD/config/local/mobile_api" --api-host 127.0.0.1
 ```
+
+En Windows usa `--state-dir "$PWD\config\local\mobile_api"`. Añade `--tls-cert`/`--tls-key` para servir la API con TLS en una red privada.
 
 ## 7. Administración y diagnóstico
 
@@ -120,7 +137,7 @@ python -m m3m3.mobile_api.cli sessions list
 python -m m3m3.campaign.prospective_calibration_campaign_v1 --help
 ```
 
-Para cambiar la contraseña ejecuta `python -m m3m3.mobile_api.cli user passwd demo`. Para terminar pulsa Ctrl+C en los servidores y Metro. Retira el túnel con `adb reverse --remove tcp:8766` y desactiva la depuración USB si ya no la necesitas.
+Para cambiar la contraseña ejecuta `python -m m3m3.mobile_api.cli user passwd demo`. Para terminar pulsa Ctrl+C en los servidores. Retira el túnel con `adb reverse --remove tcp:8766` y desactiva la depuración USB si ya no la necesitas.
 
 - **Módulo ausente**. Comprueba `python -m pip --version` y la ruta de .venv.
 - **pip sin paquetes**. Revisa el acceso al índice y la versión de Python. En Windows usa una carpeta corta.

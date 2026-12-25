@@ -1,2 +1,4 @@
 # Shell scripts must keep LF endings on every platform (Git Bash and Linux).
 *.sh text eol=lf
+# Unified diffs carry single-space context lines by design.
+tools/public_release/public.patch -whitespace

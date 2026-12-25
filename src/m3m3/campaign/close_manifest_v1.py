@@ -47,22 +47,38 @@ def campaign_paths(root):
     return paths
 
 
-def _walk(directory, *, skip=()):
+def _live_stat(path, stat_file):
+    """Size a file while the reference worker may still commit.
+
+    Its rollback journals vanish between listing and stat. Any other missing
+    file is an error, even in an estimate.
+    """
+    try:
+        return stat_file()
+    except FileNotFoundError:
+        if path.name.endswith(".sqlite3-journal"):
+            return None
+        raise
+
+
+def _walk(directory, *, skip=(), live=False):
     # iterdir propagates enumeration errors, unlike glob on some platforms.
     for path in directory.iterdir():
-        info = path.lstat()
+        info = _live_stat(path, path.lstat) if live else path.lstat()
+        if info is None:
+            continue
         if stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0):
             raise ValueError(f"REDIRECTED_EVIDENCE:{path.name}")
         if stat.S_ISDIR(info.st_mode):
             if path.name not in skip:
-                yield from _walk(path)
+                yield from _walk(path, live=live)
         elif stat.S_ISREG(info.st_mode):
             yield path
         else:
             raise ValueError(f"INVALID_EVIDENCE:{path.name}")
 
 
-def _files(paths):
+def _files(paths, *, live=False):
     for directory in (paths.root, *paths.data_roots()):
         if directory.resolve() != directory:
             raise ValueError(f"REDIRECTED_EVIDENCE:{directory.name}")
@@ -70,7 +86,7 @@ def _files(paths):
             directory.stat()
         except FileNotFoundError:
             continue
-        for path in _walk(directory, skip=OPERATIONAL if directory == paths.root else ()):
+        for path in _walk(directory, skip=OPERATIONAL if directory == paths.root else (), live=live):
             if directory == paths.root:
                 key = path.relative_to(directory).as_posix()
                 if path.parent == directory / "process" and any(
@@ -83,10 +99,13 @@ def _files(paths):
 
 
 def evidence_bytes(paths):
+    # Only an estimate: it runs before the reference worker stops. capture()
+    # and check() run without writers and stay strict.
     # The receipt-bearing journal is read for intent and publication.
     journal = paths.root / JOURNAL
     journal_bytes = journal.stat().st_size if journal.is_file() else 0
-    return sum(path.stat().st_size for path in _files(paths)) + 2 * journal_bytes
+    sizes = (_live_stat(path, path.stat) for path in _files(paths, live=True))
+    return sum(info.st_size for info in sizes if info is not None) + 2 * journal_bytes
 
 
 def _metadata(path):

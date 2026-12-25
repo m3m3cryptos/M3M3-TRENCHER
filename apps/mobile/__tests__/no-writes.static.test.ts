@@ -2,8 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /**
- * Static guard: the app is a read-only cockpit. Outside the three auth calls there must be no
- * non-GET request anywhere in apps/mobile/src or apps/mobile/app.
+ * Static guard: the app is a read-only cockpit. Outside the three auth calls and the Wallet watchlist
+ * (public addresses only) there must be no non-GET request anywhere in apps/mobile/src or apps/mobile/app.
  */
 
 const ROOT = path.resolve(__dirname, '..');
@@ -22,7 +22,7 @@ const files = [...walk(path.join(ROOT, 'src')), ...walk(path.join(ROOT, 'app'))]
 }));
 
 const CLIENT = 'src/api/client.ts';
-const ALLOWED_POST_TARGETS = ['ROUTES.login', 'ROUTES.refresh', 'ROUTES.logout'];
+const ALLOWED_POST_TARGETS = ['ROUTES.login', 'ROUTES.refresh', 'ROUTES.logout', 'ROUTES.walletWatchlist'];
 
 describe('read-only guarantee (static)', () => {
   it('scans real source files', () => {
@@ -61,7 +61,7 @@ describe('read-only guarantee (static)', () => {
     }
   });
 
-  it("'POST' appears only in the client, and every POST call targets login, refresh or logout", () => {
+  it("'POST' appears only in the client, and every POST call targets login, refresh, logout or the wallet watchlist", () => {
     for (const { file, text } of files) {
       if (file !== CLIENT) expect({ file, hasPost: /['"`]POST['"`]/.test(text) }).toEqual({ file, hasPost: false });
     }
