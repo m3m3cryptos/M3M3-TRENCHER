@@ -2,7 +2,7 @@
 
 [Español](START.es.md) · [Overview](README.md) · [Technical reference](INSTALL.md)
 
-The demo uses test data and needs no wallet, provider keys or campaigns. The dashboard and Android API are independent processes. Setup prepares Python and SQLite. Build the Android client separately.
+The demo uses test data and needs no wallet, provider keys or campaigns. The dashboard and Android API are independent processes. Setup prepares Python and SQLite. The Android app is a [separate download](#5-phone-or-emulator--terminal-c).
 
 ## 1. Prepare the computer
 
@@ -76,7 +76,29 @@ Open [API capabilities](http://127.0.0.1:8766/api/v1/capabilities) on the PC. Ex
 
 ## 5. Phone or emulator · terminal C
 
-If the app is installed, skip to the forwarding step. To build it, use Node.js 22.13+ on the 22 line, npm, JDK 17 and Android Studio with SDK and Platform Tools. Configure ANDROID_HOME and add adb to PATH. On Windows, clone the repository to a short path such as C:\dev\trencher.
+If the app is installed, skip to [Connect the app](#connect-the-app).
+
+### Install the published app
+
+You need Android 7 or later. Open [Releases](https://github.com/m3m3cryptos/M3M3-TRENCHER/releases), pick the newest `android-v` version and download one APK and its `.sha256` file.
+
+| File | Use it on |
+| :--- | :--- |
+| `m3m3-android-X.Y.Z.apk` | 64-bit ARM phones and emulators on ARM computers |
+| `m3m3-android-X.Y.Z-emulator.apk` | Emulators on Windows or Linux PCs (x86_64) |
+
+Compute the SHA-256 of the APK and compare it with the one in the `.sha256` file. If they differ, delete the APK and download it again.
+
+- PowerShell: `Get-FileHash .\m3m3-android-X.Y.Z.apk -Algorithm SHA256`
+- Linux: `sha256sum m3m3-android-X.Y.Z.apk`
+
+On a phone, open the APK and allow the installation when Android asks. On an emulator, drag the file onto its window. With adb you can use `adb install -r FILE.apk` on either one. Connecting to this PC over USB also needs adb, included in Android SDK Platform Tools.
+
+The app installs new versions over the old one. It connects only to your own server, so continue with [Connect the app](#connect-the-app).
+
+### Build it yourself
+
+This is optional. Use Node.js 22.13+ on the 22 line, npm, JDK 17 and Android Studio with SDK and Platform Tools. Configure ANDROID_HOME and add adb to PATH. On Windows, clone the repository to a short path such as C:\dev\trencher.
 
 **Choose the target.** The app is built for one processor type at a time.
 
@@ -98,9 +120,11 @@ cd android
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-This APK is signed with a debug key and is only for your own tests. If Android reports INSTALL_FAILED_NO_MATCHING_ABIS, it was built for the other target: check the variable and repeat from `npx expo prebuild`.
+This APK is signed with a debug key and is only for your own tests. It appears as M3M3 DEV and installs next to the published app. If Android reports INSTALL_FAILED_NO_MATCHING_ABIS, it was built for the other target: check the variable and repeat from `npx expo prebuild`.
 
-With a single device connected, forward the port. It works the same on a phone and on an emulator.
+### Connect the app
+
+On a phone, turn on USB debugging, connect it and authorize your PC. With a single device connected, forward the port. It works the same on a phone and on an emulator.
 
 ```sh
 adb reverse tcp:8766 tcp:8766

@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="START.md"><strong>Run the demo</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/m3m3cryptos/M3M3-TRENCHER/releases">Download the Android app</a> &nbsp; · &nbsp;
   <a href="docs/analysis/reports/README.md">Campaign reports</a> &nbsp; · &nbsp;
   <a href="docs/README.md">Documentation</a> &nbsp; · &nbsp;
   <a href="docs/VISION_AND_ROADMAP.md">Roadmap</a> &nbsp; · &nbsp;
@@ -120,7 +121,7 @@ python -m m3m3.mobile_api.cli user add demo
 python -m m3m3.mobile_api.cli serve --mode fixture --host 127.0.0.1 --port 8766
 ```
 
-Check the [API capabilities](http://127.0.0.1:8766/api/v1/capabilities). The Android client is built separately. Follow the [USB and TLS guide](START.md) to connect your phone.
+Check the [API capabilities](http://127.0.0.1:8766/api/v1/capabilities). Download the signed app from [Releases](https://github.com/m3m3cryptos/M3M3-TRENCHER/releases), either `m3m3-android-X.Y.Z.apk` for a phone or `m3m3-android-X.Y.Z-emulator.apk` for an emulator on a PC. The [setup guide](START.md#5-phone-or-emulator--terminal-c) shows how to check the file, install it and connect it to your PC.
 
 </details>
 

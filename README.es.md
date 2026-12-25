@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="START.es.md"><strong>Probar la demo</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/m3m3cryptos/M3M3-TRENCHER/releases">Descargar la app Android</a> &nbsp; · &nbsp;
   <a href="docs/analysis/reports/README.md">Informes</a> &nbsp; · &nbsp;
   <a href="docs/README.md">Documentación</a> &nbsp; · &nbsp;
   <a href="docs/VISION_AND_ROADMAP.md">Hoja de ruta</a> &nbsp; · &nbsp;
@@ -120,7 +121,7 @@ python -m m3m3.mobile_api.cli user add demo
 python -m m3m3.mobile_api.cli serve --mode fixture --host 127.0.0.1 --port 8766
 ```
 
-Comprueba las [capacidades de la API](http://127.0.0.1:8766/api/v1/capabilities). El cliente Android se compila aparte. Sigue la [guía de USB y TLS](START.es.md) para conectar el móvil.
+Comprueba las [capacidades de la API](http://127.0.0.1:8766/api/v1/capabilities). Descarga la app firmada desde [Releases](https://github.com/m3m3cryptos/M3M3-TRENCHER/releases): `m3m3-android-X.Y.Z.apk` para un móvil o `m3m3-android-X.Y.Z-emulator.apk` para un emulador en un PC. La [guía de instalación](START.es.md#5-móvil-o-emulador--terminal-c) explica cómo comprobar el archivo, instalarlo y conectarlo a tu PC.
 
 </details>
 
