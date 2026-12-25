@@ -274,7 +274,7 @@ APK file unless `--delete-file`; clients stop seeing it immediately.
   an APK built with the wrong key or unsigned; it is not a defence against a forged signing block, and
   it does not replace the install-time check by Android or the client's SHA-256 check. The operator
   supplies the expected SHA-256 from a trusted source (the GitHub release).
-- Fingerprint of the official builds (a fork signs with its own key and pins its own): `632e05b6401b3bd6f428c797e66eda2188fc0332fa61e0505dbbba68cfcb3f24`.
+- Fingerprint of the official builds (a fork signs with its own key and pins its own): `2f01dfc71f5792227ced8c9a3195670c3f83368d2e02b2584e78cc69744b4a9d`.
 - The APK is served over the same transport as the rest of the API: use TLS or a trusted tunnel off
   loopback (see Security notes).
 
@@ -283,7 +283,7 @@ APK file unless `--delete-file`; clients stop seeing it immediately.
 1. Download the release asset `.apk` and its `.sha256` from the GitHub release of the tag
    `android-vX.Y.Z` into a scratch directory outside the repository.
 2. Check that the `.sha256` file belongs to that `.apk` (`<hex>  <name>`; the CLI recomputes the hash).
-3. First release only: add `--pin-cert 632e05b6401b3bd6f428c797e66eda2188fc0332fa61e0505dbbba68cfcb3f24`.
+3. First release only: add `--pin-cert 2f01dfc71f5792227ced8c9a3195670c3f83368d2e02b2584e78cc69744b4a9d`.
 4. Run, against the checkout that runs the mobile API:
    `python -m m3m3.mobile_api publish-apk <file>.apk --version-name X.Y.Z --version-code N --sha256-file <file>.apk.sha256 --repository-root R [--state-dir S]`
    (add `--mandatory` only for API-incompatible changes; `--minimum-version-code` to force older

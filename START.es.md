@@ -2,7 +2,7 @@
 
 [English](START.md) · [Portada](README.es.md) · [Referencia técnica](INSTALL.md)
 
-La demo funciona sin claves de proveedores, cartera ni campañas. Usa datos de prueba. El panel web y la API para Android se ejecutan como procesos independientes. El instalador prepara Python y SQLite. La aplicación Android se compila aparte.
+La demo funciona sin claves de proveedores, cartera ni campañas. Usa datos de prueba. El panel web y la API para Android se ejecutan como procesos independientes. El instalador prepara Python y SQLite. La app Android es una [descarga aparte](#5-móvil-o-emulador--terminal-c).
 
 ## 1. Preparar el equipo
 
@@ -76,7 +76,29 @@ Abre [capacidades de la API](http://127.0.0.1:8766/api/v1/capabilities) en el PC
 
 ## 5. Móvil o emulador · terminal C
 
-Si ya tienes instalada la app, pasa al reenvío del puerto. Para compilarla usa Node.js 22.13+ de la rama 22, npm, JDK 17 y Android Studio con SDK y Platform Tools. Configura ANDROID_HOME y añade adb al PATH. En Windows, clona el repositorio en una ruta corta, por ejemplo C:\dev\trencher.
+Si ya tienes instalada la app, pasa a [Conectar la app](#conectar-la-app).
+
+### Instalar la app publicada
+
+Necesitas Android 7 o posterior. Abre [Releases](https://github.com/m3m3cryptos/M3M3-TRENCHER/releases), elige la versión `android-v` más reciente y descarga un APK y su archivo `.sha256`.
+
+| Archivo | Dónde se usa |
+| :--- | :--- |
+| `m3m3-android-X.Y.Z.apk` | Móviles ARM de 64 bits y emuladores en ordenadores ARM |
+| `m3m3-android-X.Y.Z-emulator.apk` | Emuladores en un PC con Windows o Linux (x86_64) |
+
+Calcula el SHA-256 del APK y compáralo con el del archivo `.sha256`. Si no coinciden, borra el APK y descárgalo de nuevo.
+
+- PowerShell: `Get-FileHash .\m3m3-android-X.Y.Z.apk -Algorithm SHA256`
+- Linux: `sha256sum m3m3-android-X.Y.Z.apk`
+
+En un móvil, abre el APK y permite la instalación cuando Android lo pida. En un emulador, arrastra el archivo a su ventana. Con adb sirve `adb install -r ARCHIVO.apk` en los dos casos. Para conectar con este PC por USB también necesitas adb, incluido en Android SDK Platform Tools.
+
+Las versiones nuevas se instalan encima de la anterior. La app se conecta solo a tu propio servidor, así que sigue con [Conectar la app](#conectar-la-app).
+
+### Compilarla tú mismo
+
+Es opcional. Usa Node.js 22.13+ de la rama 22, npm, JDK 17 y Android Studio con SDK y Platform Tools. Configura ANDROID_HOME y añade adb al PATH. En Windows, clona el repositorio en una ruta corta, por ejemplo C:\dev\trencher.
 
 **Elige el destino.** La app se compila para un solo tipo de procesador cada vez.
 
@@ -98,9 +120,11 @@ cd android
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Este APK lleva una clave de depuración y solo sirve para tus pruebas. Si Android responde INSTALL_FAILED_NO_MATCHING_ABIS, se compiló para el otro destino: revisa la variable y repite desde `npx expo prebuild`.
+Este APK lleva una clave de depuración y solo sirve para tus pruebas. Aparece como M3M3 DEV y se instala junto a la app publicada. Si Android responde INSTALL_FAILED_NO_MATCHING_ABIS, se compiló para el otro destino: revisa la variable y repite desde `npx expo prebuild`.
 
-Con un único dispositivo conectado, reenvía el puerto. Funciona igual en un móvil y en un emulador.
+### Conectar la app
+
+En un móvil, activa la depuración USB, conéctalo y autoriza tu PC. Con un único dispositivo conectado, reenvía el puerto. Funciona igual en un móvil y en un emulador.
 
 ```sh
 adb reverse tcp:8766 tcp:8766
